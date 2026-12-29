@@ -46,6 +46,9 @@ public sealed partial class GradientStopItemViewModel : ObservableObject
     [ObservableProperty]
     private IBrush _previewBrush;
 
+    [ObservableProperty]
+    private bool _canRemove = true;
+
     partial void OnPositionPercentChanged(int value)
     {
         var clamped = Math.Clamp(value, 0, 100);
@@ -227,6 +230,14 @@ public sealed partial class MainViewModel
         RainbowStops.Clear();
         foreach (var stop in VerifiedCommands.DefaultRainbowStops)
             RainbowStops.Add(new GradientStopItemViewModel(stop.PositionPercent, stop.R, stop.G, stop.B, OnRainbowStopEdited));
+        NotifyRainbowStopCountChanged();
+    }
+
+    private void NotifyRainbowStopCountChanged()
+    {
+        var canRemove = RainbowStops.Count > 2;
+        foreach (var stop in RainbowStops)
+            stop.CanRemove = canRemove;
         OnPropertyChanged(nameof(CanAddRainbowStop));
         OnPropertyChanged(nameof(CanRemoveRainbowStop));
     }
@@ -353,8 +364,7 @@ public sealed partial class MainViewModel
             RainbowStops.Add(new GradientStopItemViewModel(nextPos, 0xFF, 0xFF, 0xFF, OnRainbowStopEdited));
         }
 
-        OnPropertyChanged(nameof(CanAddRainbowStop));
-        OnPropertyChanged(nameof(CanRemoveRainbowStop));
+        NotifyRainbowStopCountChanged();
     }
 
     [RelayCommand]
@@ -364,10 +374,7 @@ public sealed partial class MainViewModel
             return;
 
         if (RainbowStops.Remove(item))
-        {
-            OnPropertyChanged(nameof(CanAddRainbowStop));
-            OnPropertyChanged(nameof(CanRemoveRainbowStop));
-        }
+            NotifyRainbowStopCountChanged();
     }
 
     [RelayCommand]

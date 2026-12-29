@@ -57,7 +57,7 @@ The per-user installer (`installer/Falchion-Lite.iss`, `PrivilegesRequired=lowes
 .\scripts\build-installer.ps1
 ```
 
-- **Output path:** `artifacts\installer\FalchionLite-Setup-<Version>-win-x64.exe` (version is read automatically from `Directory.Build.props`; currently `1.3.0`). Requires [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install --id JRSoftware.InnoSetup -e --scope user`).
+- **Output path:** `artifacts\installer\FalchionLite-Setup-<Version>-win-x64.exe` (version is read automatically from `Directory.Build.props`; currently `1.3.1`). Requires [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install --id JRSoftware.InnoSetup -e --scope user`).
 - **Single source of truth for autostart:** The installer, the "Start with Windows" toggle under *Power → System Tray*, and Windows Task Manager all share the exact same entry:
   - Registry: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
   - Value name: `Falchion-Lite`

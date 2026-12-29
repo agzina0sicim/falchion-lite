@@ -3,6 +3,7 @@
              xmlns:vm="using:Falchion.App.ViewModels"
              xmlns:models="using:Falchion.App.Models"
              xmlns:conv="using:Falchion.App.Converters"
+             xmlns:svc="using:Falchion.App.Services"
              x:Class="Falchion.App.Views.KeysView"
              x:DataType="vm:MainViewModel"
              x:Name="Root">
@@ -140,7 +141,7 @@
                       <TextBlock.Text>
                         <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
                           <Binding />
-                          <Binding Path="DataContext.L.Language" ElementName="Root" x:CompileBindings="False" />
+                          <Binding Path="Language" Source="{x:Static svc:AppLocalizer.Shared}" />
                         </MultiBinding>
                       </TextBlock.Text>
                     </TextBlock>
