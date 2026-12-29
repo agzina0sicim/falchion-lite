@@ -9,6 +9,8 @@ namespace Falchion.App.ViewModels;
 
 public sealed partial class MainViewModel
 {
+    private const int MaxReleaseNotesLength = 800;
+
     private UpdateReleaseInfo? _availableRelease;
     private CancellationTokenSource? _updateDownloadCts;
 
@@ -24,8 +26,30 @@ public sealed partial class MainViewModel
     public string UpdateBannerText =>
         _availableRelease is null ? string.Empty : $"Update available: v{_availableRelease.VersionDisplay}";
 
+    public string ReleaseNotesText
+    {
+        get
+        {
+            var raw = _availableRelease?.ReleaseNotes?.Trim();
+            if (string.IsNullOrWhiteSpace(raw))
+                return string.Empty;
+
+            return raw.Length <= MaxReleaseNotesLength
+                ? raw
+                : raw[..MaxReleaseNotesLength].TrimEnd() + "…";
+        }
+    }
+
+    public bool HasReleaseNotes => !string.IsNullOrEmpty(ReleaseNotesText);
+
     [ObservableProperty]
     private bool _autoCheckUpdates = true;
+
+    [ObservableProperty]
+    private string? _skippedUpdateVersion;
+
+    [ObservableProperty]
+    private string _lastUpdateCheckText = "—";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanCheckForUpdates))]
@@ -59,6 +83,12 @@ public sealed partial class MainViewModel
 
     partial void OnAutoCheckUpdatesChanged(bool value) => SaveSettings();
 
+    partial void OnSkippedUpdateVersionChanged(string? value)
+    {
+        if (!_loadingSettings)
+            SaveSettings();
+    }
+
     public Task CheckForUpdatesInBackgroundAsync() => CheckForUpdatesCoreAsync(interactive: false);
 
     public void CancelPendingUpdateOperations() => _updateDownloadCts?.Cancel();
@@ -81,6 +111,7 @@ public sealed partial class MainViewModel
         try
         {
             var result = await _updateService.CheckForUpdateAsync();
+            LastUpdateCheckText = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
             ApplyUpdateCheckResult(result, interactive);
         }
         finally
@@ -94,11 +125,23 @@ public sealed partial class MainViewModel
         switch (result.Status)
         {
             case UpdateCheckStatus.UpdateAvailable when result.Release is not null:
+                var isSkipped = !interactive &&
+                    !string.IsNullOrWhiteSpace(SkippedUpdateVersion) &&
+                    string.Equals(SkippedUpdateVersion, result.Release.VersionDisplay, StringComparison.OrdinalIgnoreCase);
+
                 SetAvailableRelease(result.Release);
                 IsUpdateStatusError = false;
                 UpdateStatusText = $"New version v{result.Release.VersionDisplay} available.";
-                UpdateBannerVisible = true;
+                UpdateBannerVisible = !isSkipped;
                 TrayStateChanged?.Invoke();
+
+                if (!interactive && !isSkipped && UpdateNotificationEnabled)
+                {
+                    _notificationService.ShowNotification(
+                        AppIdentity.DisplayName,
+                        $"Update available: v{result.Release.VersionDisplay}",
+                        NotificationKind.Info);
+                }
                 break;
 
             case UpdateCheckStatus.UpToDate:
@@ -138,9 +181,23 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(IsUpdateAvailable));
         OnPropertyChanged(nameof(AvailableUpdateVersionText));
         OnPropertyChanged(nameof(UpdateBannerText));
+        OnPropertyChanged(nameof(ReleaseNotesText));
+        OnPropertyChanged(nameof(HasReleaseNotes));
         OnPropertyChanged(nameof(CanInstallUpdate));
         OnPropertyChanged(nameof(TrayTooltipText));
         InstallUpdateCommand.NotifyCanExecuteChanged();
+        SkipAvailableUpdateCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(IsUpdateAvailable))]
+    private void SkipAvailableUpdate()
+    {
+        if (_availableRelease is null)
+            return;
+
+        SkippedUpdateVersion = _availableRelease.VersionDisplay;
+        UpdateBannerVisible = false;
+        ShowBanner(BannerKind.Info, L.Format("Msg_VersionSkipped", _availableRelease.VersionDisplay));
     }
 
     [RelayCommand(CanExecute = nameof(CanInstallUpdate))]

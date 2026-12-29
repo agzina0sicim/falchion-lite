@@ -11,7 +11,9 @@ public sealed record CommandExecutionResult(
     byte[]? Response65,
     byte[]? CommitResponse65,
     string TimestampUtc,
-    string? Error = null)
+    string? Error = null,
+    long? EchoElapsedMs = null,
+    long? CommitElapsedMs = null)
 {
     public bool Succeeded => Error is null && EchoMatched && (!CommitSent || CommitEchoMatched);
 }

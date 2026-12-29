@@ -92,6 +92,12 @@ public sealed partial class LightingView : UserControl
             vm.ApplySwatchCommand.Execute(swatch);
     }
 
+    private void OnRemoveFavoriteClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: ColorSwatch swatch } && DataContext is MainViewModel vm)
+            vm.RemoveFavoriteColorCommand.Execute(swatch);
+    }
+
     private void OnBrightnessQuickLoaded(object? sender, RoutedEventArgs e)
     {
         if (sender is Button btn && !_brightnessButtons.Contains(btn))

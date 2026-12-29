@@ -14,38 +14,83 @@ namespace Falchion.App.ViewModels;
 public sealed partial class MainViewModel : ObservableObject
 {
     private const int MaxLogEntries = 500;
+    private const int MaxFavoriteColors = 12;
 
     private readonly IFalchionCommandTransport _wiredTransport;
     private readonly IFalchionCommandTransport _wirelessTransport;
     private readonly AppSettingsStore? _settingsStore;
     private readonly TouchStateStore? _touchStateStore;
+    private readonly ProfileStore? _profileStore;
     private readonly IAutostartService _autostartService;
     private readonly IAppUpdateService _updateService;
+    private readonly INotificationService _notificationService;
+    private readonly IDiagnosticsEnvironment _diagnosticsEnv;
+    private readonly CrashLogService? _crashLog;
+    private readonly Action<Action>? _dispatchToUi;
     private readonly Dictionary<byte, byte> _savedTouchBindings = [];
 
     private bool _syncingColor;
     private bool _syncingAutostart;
+    private bool _loadingSettings;
     private bool _lowBatteryWarnedForCurrentDip;
+    private bool _fullBatteryNotified;
+    private bool _hasCompletedInitialStatusPoll;
+    private bool _asyncRefreshInFlight;
     private byte? _lastSyncedSleepRaw;
 
-    public MainViewModel(AppSection initialSection = AppSection.Keys)
-        : this(new HidSharpCommandTransport(FalchionDevice.Wired),
-            new HidSharpCommandTransport(FalchionDevice.Wireless), initialSection,
-            AppSettingsStore.ForCurrentUser, TouchStateStore.ForCurrentUser,
-            new WindowsAutostartService(), new GitHubUpdateService())
+    public MainViewModel() : this(AppSection.Keys)
     {
     }
 
-    internal MainViewModel(IFalchionCommandTransport wired, IFalchionCommandTransport wireless,
-        AppSection initialSection = AppSection.Keys, Func<AppSettingsStore>? createSettingsStore = null,
-        Func<TouchStateStore>? createTouchStateStore = null, IAutostartService? autostartService = null,
-        IAppUpdateService? updateService = null)
+    internal MainViewModel(
+        AppSection initialSection = AppSection.Keys,
+        bool explicitSectionOverride = false,
+        INotificationService? notificationService = null,
+        CrashLogService? crashLog = null,
+        Action<Action>? dispatchToUi = null)
+        : this(
+            new HidSharpCommandTransport(FalchionDevice.Wired),
+            new HidSharpCommandTransport(FalchionDevice.Wireless),
+            initialSection,
+            AppSettingsStore.ForCurrentUser,
+            TouchStateStore.ForCurrentUser,
+            new WindowsAutostartService(),
+            new GitHubUpdateService(),
+            ProfileStore.ForCurrentUser,
+            notificationService,
+            DefaultDiagnosticsEnvironment.Instance,
+            crashLog,
+            explicitSectionOverride,
+            dispatchToUi)
+    {
+    }
+
+    internal MainViewModel(
+        IFalchionCommandTransport wired,
+        IFalchionCommandTransport wireless,
+        AppSection initialSection = AppSection.Keys,
+        Func<AppSettingsStore>? createSettingsStore = null,
+        Func<TouchStateStore>? createTouchStateStore = null,
+        IAutostartService? autostartService = null,
+        IAppUpdateService? updateService = null,
+        Func<ProfileStore>? createProfileStore = null,
+        INotificationService? notificationService = null,
+        IDiagnosticsEnvironment? diagnosticsEnv = null,
+        CrashLogService? crashLog = null,
+        bool explicitSectionOverride = false,
+        Action<Action>? dispatchToUi = null)
     {
         _wiredTransport = wired;
         _wirelessTransport = wireless;
         _autostartService = autostartService ?? NullAutostartService.Instance;
         _updateService = updateService ?? NullAppUpdateService.Instance;
+        _notificationService = notificationService ?? NullNotificationService.Instance;
+        _diagnosticsEnv = diagnosticsEnv ?? DefaultDiagnosticsEnvironment.Instance;
+        _crashLog = crashLog;
+        _dispatchToUi = dispatchToUi;
         _currentSection = initialSection;
+
+        L = new AppLocalizer();
 
         Keys = new ObservableCollection<KeyCapViewModel>(KeyCapViewModel.BuildDeIsoLayout());
         TouchZones = new ObservableCollection<TouchZoneViewModel>(
@@ -54,6 +99,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         LightingPresets = AppCatalogs.LightingPresets;
         VerifiedTargets = AppCatalogs.VerifiedTargets;
+        FilteredKeyTargets = new ObservableCollection<ChoiceOption<byte>>(VerifiedTargets);
         TouchLedModes = AppCatalogs.TouchLedModes;
         SleepTimers = AppCatalogs.SleepTimers;
         BatteryWarnings = AppCatalogs.BatteryWarnings;
@@ -87,11 +133,18 @@ public sealed partial class MainViewModel : ObservableObject
             }
         }
 
+        if (createProfileStore is not null)
+        {
+            _profileStore = createProfileStore();
+            LoadProfilesFromStore();
+        }
+
         SelectKey(Keys.FirstOrDefault(k => !k.IsProtected) ?? Keys[0]);
         SelectTouchZone(TouchZones[0]);
 
         if (createSettingsStore is not null)
         {
+            _loadingSettings = true;
             try
             {
                 var store = createSettingsStore();
@@ -101,26 +154,85 @@ public sealed partial class MainViewModel : ObservableObject
                 LowBatteryThresholdPercent = settings.LowBatteryThresholdPercent;
                 MinimizeToTrayOnClose = settings.MinimizeToTrayOnClose;
                 AutoCheckUpdates = settings.AutoCheckUpdates;
+                FullBatteryNotificationEnabled = settings.FullBatteryNotificationEnabled;
+                UpdateNotificationEnabled = settings.UpdateNotificationEnabled;
+                CrashLogEnabled = settings.CrashLogEnabled;
+                L.Language = settings.Language;
+                LiveColorPreview = settings.LiveColorPreview;
+                SkippedUpdateVersion = settings.SkippedUpdateVersion;
+                RememberWindowState = settings.RememberWindowState;
+                WindowWidth = settings.WindowWidth;
+                WindowHeight = settings.WindowHeight;
+                WindowX = settings.WindowX;
+                WindowY = settings.WindowY;
+
+                LoadFavoriteColors(settings.FavoriteColors);
+
+                if (!explicitSectionOverride &&
+                    settings.RememberWindowState &&
+                    settings.LastSection is { } savedSection &&
+                    Enum.IsDefined((AppSection)savedSection))
+                {
+                    _currentSection = (AppSection)savedSection;
+                }
+
+                if (_crashLog is not null)
+                    _crashLog.IsEnabled = settings.CrashLogEnabled;
+
                 _settingsStore = store;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
             {
                 ShowBanner(BannerKind.Warning, "Could not load settings");
             }
+            finally
+            {
+                _loadingSettings = false;
+            }
         }
 
         SyncColorDerivedProperties();
         RefreshAutostartStatus();
-        RefreshStatusInternal(silentIfError: true);
+        RefreshCrashLogSummary();
+        RefreshStatusInternal(silentIfError: true, announceConnectionChange: false);
+        _hasCompletedInitialStatusPoll = true;
     }
 
     public event Action? TrayStateChanged;
     public event Action<int>? PollIntervalChanged;
+    public event Action<BannerKind>? AutoDismissBannerRequested;
+    public event Action? LiveColorPreviewRequested;
+
+    public AppLocalizer L { get; }
+
+    public string Language => L.Language;
+    public bool IsGerman => L.IsGerman;
+    public bool IsEnglish => L.IsEnglish;
+
+    [RelayCommand]
+    private void SetLanguage(string? language)
+    {
+        var normalized = AppLocalizer.Normalize(language);
+        if (string.Equals(L.Language, normalized, StringComparison.Ordinal))
+            return;
+
+        L.Language = normalized;
+        OnPropertyChanged(nameof(Language));
+        OnPropertyChanged(nameof(IsGerman));
+        OnPropertyChanged(nameof(IsEnglish));
+        OnPropertyChanged(nameof(ResetAllConfirmText));
+        ConflictingProcessesText = HasConflictingProcesses
+            ? string.Join(", ", _lastConflictingProcesses)
+            : L["Info_ConflictsNone"];
+        SaveSettings();
+    }
 
     // Collections & Catalogs
     public ObservableCollection<KeyCapViewModel> Keys { get; }
     public ObservableCollection<TouchZoneViewModel> TouchZones { get; }
     public ObservableCollection<LogEntryViewModel> LogEntries { get; }
+    public ObservableCollection<ChoiceOption<byte>> FilteredKeyTargets { get; }
+    public ObservableCollection<ColorSwatch> FavoriteColors { get; } = [];
 
     public IReadOnlyList<LightingPresetInfo> LightingPresets { get; }
     public IReadOnlyList<ChoiceOption<byte>> VerifiedTargets { get; }
@@ -131,6 +243,37 @@ public sealed partial class MainViewModel : ObservableObject
     public IReadOnlyList<ChoiceOption<ReactiveSpeed>> ReactiveSpeeds { get; }
     public IReadOnlyList<ColorSwatch> ColorSwatches { get; }
     public IReadOnlyList<int> QuickBrightnessSteps { get; }
+
+    // Busy State
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NotBusy))]
+    [NotifyPropertyChangedFor(nameof(CanWrite))]
+    [NotifyCanExecuteChangedFor(nameof(RefreshStatusCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplySelectedKeyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DisableSelectedKeyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ResetSelectedKeyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmResetAllModifiedKeysCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplySelectedTouchZoneCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ResetSelectedTouchZoneCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SelectTouchLedModeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyLightingCommand))]
+    [NotifyCanExecuteChangedFor(nameof(TurnOffLightingCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplySleepTimerCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyBatteryWarningCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyPowerSaveActionCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplySelectedProfileCommand))]
+    private bool _isBusy;
+
+    [ObservableProperty]
+    private string _busyText = string.Empty;
+
+    public bool NotBusy => !IsBusy;
+
+    private void SetBusy(bool busy, string? text = null)
+    {
+        IsBusy = busy;
+        BusyText = busy ? text ?? string.Empty : string.Empty;
+    }
 
     // Navigation
     [ObservableProperty]
@@ -151,6 +294,11 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (value == AppSection.Power)
             RefreshAutostartStatus();
+        else if (value == AppSection.Log)
+            RefreshEnvironmentDiagnostics();
+
+        if (!_loadingSettings && RememberWindowState)
+            SaveSettings();
     }
 
     [RelayCommand]
@@ -163,6 +311,8 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(BatteryHeroText))]
     [NotifyPropertyChangedFor(nameof(BatteryStatusLine))]
     [NotifyPropertyChangedFor(nameof(ChargingText))]
+    [NotifyPropertyChangedFor(nameof(ChargeFlagRawText))]
+    [NotifyPropertyChangedFor(nameof(BatteryGaugeRawText))]
     [NotifyPropertyChangedFor(nameof(IsBatteryLow))]
     [NotifyPropertyChangedFor(nameof(TrayTooltipText))]
     [NotifyPropertyChangedFor(nameof(TrayBatteryMenuText))]
@@ -174,9 +324,11 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowWriteHint))]
     [NotifyPropertyChangedFor(nameof(WriteHint))]
     [NotifyPropertyChangedFor(nameof(ConnectionDetailText))]
+    [NotifyPropertyChangedFor(nameof(SleepSourceBadgeKey))]
     [NotifyCanExecuteChangedFor(nameof(ApplySelectedKeyCommand))]
     [NotifyCanExecuteChangedFor(nameof(DisableSelectedKeyCommand))]
     [NotifyCanExecuteChangedFor(nameof(ResetSelectedKeyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmResetAllModifiedKeysCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplySelectedTouchZoneCommand))]
     [NotifyCanExecuteChangedFor(nameof(ResetSelectedTouchZoneCommand))]
     [NotifyCanExecuteChangedFor(nameof(SelectTouchLedModeCommand))]
@@ -185,6 +337,7 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(ApplySleepTimerCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplyBatteryWarningCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplyPowerSaveActionCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplySelectedProfileCommand))]
     private bool _isWiredConnected;
 
     [ObservableProperty]
@@ -197,9 +350,11 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isWirelessConnected;
 
     public bool IsDisconnected => !IsConnected;
-    public bool CanWrite => IsWiredConnected && _wiredTransport.SupportsWrites;
-    public bool ShowWriteHint => !CanWrite;
+    public bool CanWrite => IsWiredConnected && _wiredTransport.SupportsWrites && !IsBusy;
+    public bool ShowWriteHint => !IsWiredConnected || !_wiredTransport.SupportsWrites;
     public string WriteHint => !IsWiredConnected ? "Wired only" : "Read-only";
+
+    public string SleepSourceBadgeKey => IsWiredConnected ? "State_DeviceRead" : "State_SessionOnly";
 
     [ObservableProperty]
     private string _connectionLabel = "Not connected";
@@ -221,10 +376,12 @@ public sealed partial class MainViewModel : ObservableObject
     private int _batteryPercent;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BatteryGaugeRawText))]
     private int _batteryGauge;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ChargingText))]
+    [NotifyPropertyChangedFor(nameof(ChargeFlagRawText))]
     [NotifyPropertyChangedFor(nameof(BatterySummaryText))]
     [NotifyPropertyChangedFor(nameof(BatteryStatusLine))]
     [NotifyPropertyChangedFor(nameof(IsBatteryLow))]
@@ -250,6 +407,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private string _statusError = string.Empty;
+
+    partial void OnStatusErrorChanged(string value)
+    {
+        StatusErrorDisplay = string.IsNullOrEmpty(value) ? "—" : value;
+    }
 
     public string ChargingText => !IsConnected
         ? "—"
@@ -339,11 +501,35 @@ public sealed partial class MainViewModel : ObservableObject
     private ChoiceOption<byte> _selectedKeyTarget;
 
     [ObservableProperty]
+    private string _targetSearchText = string.Empty;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasModifiedKeys))]
+    [NotifyPropertyChangedFor(nameof(ResetAllConfirmText))]
+    [NotifyCanExecuteChangedFor(nameof(RequestResetAllModifiedKeysCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmResetAllModifiedKeysCommand))]
     private int _modifiedKeysCount;
+
+    [ObservableProperty]
+    private bool _isResetAllConfirmVisible;
 
     public bool CanEditSelectedKey => SelectedKey is { IsProtected: false };
     public bool HasModifiedKeys => ModifiedKeysCount > 0;
+    public string ResetAllConfirmText => L.Format("Keys_ResetAllConfirm", ModifiedKeysCount);
+
+    partial void OnTargetSearchTextChanged(string value)
+    {
+        var query = value?.Trim() ?? string.Empty;
+        FilteredKeyTargets.Clear();
+        foreach (var option in VerifiedTargets)
+        {
+            if (string.IsNullOrEmpty(query) || option.Label.Contains(query, StringComparison.OrdinalIgnoreCase))
+                FilteredKeyTargets.Add(option);
+        }
+
+        if (FilteredKeyTargets.Count > 0 && !FilteredKeyTargets.Contains(SelectedKeyTarget))
+            SelectedKeyTarget = FilteredKeyTargets[0];
+    }
 
     [RelayCommand]
     private void SelectKey(KeyCapViewModel? key)
@@ -358,7 +544,12 @@ public sealed partial class MainViewModel : ObservableObject
         key.IsSelected = true;
 
         if (!key.IsProtected)
-            SelectedKeyTarget = AppCatalogs.FindTargetOption(key.CurrentTargetCode);
+        {
+            var option = AppCatalogs.FindTargetOption(key.CurrentTargetCode);
+            if (!FilteredKeyTargets.Contains(option))
+                TargetSearchText = string.Empty;
+            SelectedKeyTarget = option;
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanWrite))]
@@ -393,6 +584,47 @@ public sealed partial class MainViewModel : ObservableObject
             return;
 
         ExecuteCommand(VerifiedCommands.ResetActionToDefaultCommand(src));
+    }
+
+    [RelayCommand(CanExecute = nameof(HasModifiedKeys))]
+    private void RequestResetAllModifiedKeys()
+    {
+        if (HasModifiedKeys)
+            IsResetAllConfirmVisible = true;
+    }
+
+    [RelayCommand]
+    private void CancelResetAllModifiedKeys() => IsResetAllConfirmVisible = false;
+
+    [RelayCommand(CanExecute = nameof(CanWrite))]
+    private void ConfirmResetAllModifiedKeys()
+    {
+        IsResetAllConfirmVisible = false;
+        var modified = Keys
+            .Where(k => !k.IsProtected && k.FirmwareKeyCode.HasValue && k.CurrentTargetCode != VerifiedCommands.TargetDefault)
+            .ToList();
+
+        if (modified.Count == 0)
+            return;
+
+        SetBusy(true, L["State_Busy_ResetAll"]);
+        try
+        {
+            var resetCount = 0;
+            foreach (var key in modified)
+            {
+                var res = ExecuteCommand(VerifiedCommands.ResetActionToDefaultCommand(key.FirmwareKeyCode!.Value));
+                if (!res.Succeeded)
+                    return;
+                resetCount++;
+            }
+
+            ShowBanner(BannerKind.Success, L.Format("Msg_ResetAllDone", resetCount));
+        }
+        finally
+        {
+            SetBusy(false);
+        }
     }
 
     // Touch Section
@@ -499,26 +731,59 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private IBrush _previewBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0xC4, 0xD6));
 
+    [ObservableProperty]
+    private bool _liveColorPreview;
+
+    [ObservableProperty]
+    private bool _hasFavoriteColors;
+
     public bool SelectedPresetSupportsColor => SelectedLightingPreset.SupportsColor;
     public bool SelectedPresetSupportsSpeed => SelectedLightingPreset.SupportsSpeed;
     public bool SelectedPresetSupportsBrightness => SelectedLightingPreset.SupportsBrightness;
 
+    partial void OnLiveColorPreviewChanged(bool value)
+    {
+        if (!_loadingSettings)
+            SaveSettings();
+    }
+
     partial void OnLightRChanged(byte value)
     {
         if (!_syncingColor)
+        {
             SyncColorDerivedProperties();
+            RequestLiveColorPreview();
+        }
     }
 
     partial void OnLightGChanged(byte value)
     {
         if (!_syncingColor)
+        {
             SyncColorDerivedProperties();
+            RequestLiveColorPreview();
+        }
     }
 
     partial void OnLightBChanged(byte value)
     {
         if (!_syncingColor)
+        {
             SyncColorDerivedProperties();
+            RequestLiveColorPreview();
+        }
+    }
+
+    partial void OnBrightnessPercentChanged(int value)
+    {
+        if (!_syncingColor)
+            RequestLiveColorPreview();
+    }
+
+    partial void OnSelectedReactiveSpeedChanged(ChoiceOption<ReactiveSpeed> value)
+    {
+        if (!_syncingColor && SelectedPresetSupportsSpeed)
+            RequestLiveColorPreview();
     }
 
     partial void OnHexColorInputChanged(string value)
@@ -545,11 +810,36 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 _syncingColor = false;
             }
+
+            RequestLiveColorPreview();
         }
         else
         {
             HexColorError = "#RRGGBB";
         }
+    }
+
+    private void RequestLiveColorPreview()
+    {
+        if (LiveColorPreview && CanWrite && SelectedPresetSupportsColor && !LightingIsOff)
+            LiveColorPreviewRequested?.Invoke();
+    }
+
+    public void SendLiveColorPreview()
+    {
+        if (!LiveColorPreview || !CanWrite || !SelectedPresetSupportsColor || LightingIsOff)
+            return;
+
+        var brightness = (byte)Math.Clamp(BrightnessPercent, 0, 100);
+        VerifiedCommand cmd = SelectedLightingPreset.Preset switch
+        {
+            LightingEffectPreset.Static => VerifiedCommands.SetLightingStaticCommand(LightR, LightG, LightB, brightness),
+            LightingEffectPreset.Reactive => VerifiedCommands.SetLightingReactiveCommand(
+                LightR, LightG, LightB, brightness, SelectedReactiveSpeed.Value),
+            _ => throw new InvalidOperationException("Live preview only applies to color presets.")
+        };
+
+        ExecuteCommand(cmd, commitOverride: false, showSuccessBanner: false);
     }
 
     private void SyncColorDerivedProperties()
@@ -571,6 +861,78 @@ public sealed partial class MainViewModel : ObservableObject
     {
         PreviewColorHex = $"#{r:X2}{g:X2}{b:X2}";
         PreviewBrush = new SolidColorBrush(Color.FromRgb(r, g, b));
+    }
+
+    private void LoadFavoriteColors(IEnumerable<string>? hexColors)
+    {
+        FavoriteColors.Clear();
+        if (hexColors is not null)
+        {
+            foreach (var raw in hexColors)
+            {
+                if (FavoriteColors.Count >= MaxFavoriteColors)
+                    break;
+                if (TryParseHexColor(raw, out var normalized, out var r, out var g, out var b) &&
+                    !FavoriteColors.Any(c => string.Equals(c.Hex, normalized, StringComparison.OrdinalIgnoreCase)))
+                {
+                    FavoriteColors.Add(new ColorSwatch(normalized, normalized, r, g, b));
+                }
+            }
+        }
+
+        HasFavoriteColors = FavoriteColors.Count > 0;
+    }
+
+    private static bool TryParseHexColor(string? input, out string normalizedHex, out byte r, out byte g, out byte b)
+    {
+        normalizedHex = string.Empty;
+        r = g = b = 0;
+        if (string.IsNullOrWhiteSpace(input))
+            return false;
+
+        var raw = input.Trim().TrimStart('#');
+        if (raw.Length != 6 ||
+            !byte.TryParse(raw.AsSpan(0, 2), System.Globalization.NumberStyles.HexNumber, null, out r) ||
+            !byte.TryParse(raw.AsSpan(2, 2), System.Globalization.NumberStyles.HexNumber, null, out g) ||
+            !byte.TryParse(raw.AsSpan(4, 2), System.Globalization.NumberStyles.HexNumber, null, out b))
+        {
+            return false;
+        }
+
+        normalizedHex = $"#{r:X2}{g:X2}{b:X2}";
+        return true;
+    }
+
+    [RelayCommand]
+    private void AddFavoriteColor()
+    {
+        var hex = $"#{LightR:X2}{LightG:X2}{LightB:X2}";
+        if (FavoriteColors.Any(c => string.Equals(c.Hex, hex, StringComparison.OrdinalIgnoreCase)))
+            return;
+
+        if (FavoriteColors.Count >= MaxFavoriteColors)
+        {
+            ShowBanner(BannerKind.Warning, L["Msg_FavoriteLimit"]);
+            return;
+        }
+
+        FavoriteColors.Add(new ColorSwatch(hex, hex, LightR, LightG, LightB));
+        HasFavoriteColors = true;
+        SaveSettings();
+        ShowBanner(BannerKind.Success, L["Msg_FavoriteAdded"]);
+    }
+
+    [RelayCommand]
+    private void RemoveFavoriteColor(ColorSwatch? swatch)
+    {
+        if (swatch is null)
+            return;
+
+        if (FavoriteColors.Remove(swatch))
+        {
+            HasFavoriteColors = FavoriteColors.Count > 0;
+            SaveSettings();
+        }
     }
 
     [RelayCommand]
@@ -603,6 +965,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _syncingColor = false;
         }
+
+        RequestLiveColorPreview();
     }
 
     [RelayCommand]
@@ -646,6 +1010,30 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _trayWarningEnabled = true;
 
     [ObservableProperty]
+    private bool _fullBatteryNotificationEnabled;
+
+    [ObservableProperty]
+    private bool _updateNotificationEnabled = true;
+
+    [ObservableProperty]
+    private bool _crashLogEnabled = true;
+
+    [ObservableProperty]
+    private bool _rememberWindowState = true;
+
+    [ObservableProperty]
+    private double? _windowWidth;
+
+    [ObservableProperty]
+    private double? _windowHeight;
+
+    [ObservableProperty]
+    private int? _windowX;
+
+    [ObservableProperty]
+    private int? _windowY;
+
+    [ObservableProperty]
     private int _pollIntervalSeconds = 45;
 
     [ObservableProperty]
@@ -678,7 +1066,36 @@ public sealed partial class MainViewModel : ObservableObject
         SaveSettings();
     }
 
+    partial void OnFullBatteryNotificationEnabledChanged(bool value)
+    {
+        _fullBatteryNotified = false;
+        SaveSettings();
+    }
+
+    partial void OnUpdateNotificationEnabledChanged(bool value) => SaveSettings();
+
+    partial void OnCrashLogEnabledChanged(bool value)
+    {
+        if (_crashLog is not null)
+            _crashLog.IsEnabled = value;
+        SaveSettings();
+    }
+
+    partial void OnRememberWindowStateChanged(bool value) => SaveSettings();
+
     partial void OnMinimizeToTrayOnCloseChanged(bool value) => SaveSettings();
+
+    public void SaveWindowBounds(double width, double height, int x, int y)
+    {
+        if (!RememberWindowState || width < 600 || height < 400)
+            return;
+
+        WindowWidth = Math.Round(width);
+        WindowHeight = Math.Round(height);
+        WindowX = x;
+        WindowY = y;
+        SaveSettings();
+    }
 
     partial void OnStartWithWindowsChanged(bool value)
     {
@@ -722,6 +1139,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         CanRepairAutostart = status.NeedsPathRepair;
+        UpdateAutostartDiagnostics(status);
 
         if (!string.IsNullOrWhiteSpace(errorOverride))
         {
@@ -789,6 +1207,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void SaveSettings()
     {
+        if (_loadingSettings)
+            return;
+
         try
         {
             _settingsStore?.Save(new AppSettings
@@ -797,7 +1218,20 @@ public sealed partial class MainViewModel : ObservableObject
                 PollIntervalSeconds = PollIntervalSeconds,
                 LowBatteryThresholdPercent = LowBatteryThresholdPercent,
                 MinimizeToTrayOnClose = MinimizeToTrayOnClose,
-                AutoCheckUpdates = AutoCheckUpdates
+                AutoCheckUpdates = AutoCheckUpdates,
+                FullBatteryNotificationEnabled = FullBatteryNotificationEnabled,
+                UpdateNotificationEnabled = UpdateNotificationEnabled,
+                CrashLogEnabled = CrashLogEnabled,
+                Language = L.Language,
+                FavoriteColors = FavoriteColors.Select(c => c.Hex).ToList(),
+                LiveColorPreview = LiveColorPreview,
+                SkippedUpdateVersion = SkippedUpdateVersion,
+                RememberWindowState = RememberWindowState,
+                LastSection = RememberWindowState ? (int)CurrentSection : null,
+                WindowWidth = RememberWindowState ? WindowWidth : null,
+                WindowHeight = RememberWindowState ? WindowHeight : null,
+                WindowX = RememberWindowState ? WindowX : null,
+                WindowY = RememberWindowState ? WindowY : null
             });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -811,7 +1245,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var res = ExecuteCommand(VerifiedCommands.SetSleepTimerCommand(SelectedSleepTimer.Value));
         if (res.Succeeded)
-            RefreshStatusInternal(silentIfError: true);
+            RefreshStatusInternal(silentIfError: true, announceConnectionChange: false);
     }
 
     [RelayCommand(CanExecute = nameof(CanWrite))]
@@ -837,48 +1271,138 @@ public sealed partial class MainViewModel : ObservableObject
     private void ClearLog()
     {
         LogEntries.Clear();
+        FilteredLogEntries.Clear();
         LogCount = 0;
+        OnPropertyChanged(nameof(HasFilteredLogEntries));
     }
 
     // Status Refresh & Read-only Battery Polling
-    [RelayCommand]
-    private void RefreshStatus() => RefreshStatusInternal(silentIfError: false);
+    [RelayCommand(CanExecute = nameof(NotBusy))]
+    private void RefreshStatus() => RefreshStatusInternal(silentIfError: false, announceConnectionChange: true);
 
-    public void PollBatteryReadOnly() => RefreshStatusInternal(silentIfError: true);
+    public void PollBatteryReadOnly() => RefreshStatusInternal(silentIfError: true, announceConnectionChange: true);
 
-    private void RefreshStatusInternal(bool silentIfError)
+    public async Task RefreshStatusAsync(bool silentIfError = false)
+    {
+        if (_dispatchToUi is null)
+        {
+            RefreshStatusInternal(silentIfError, announceConnectionChange: true);
+            return;
+        }
+
+        if (_asyncRefreshInFlight)
+            return;
+
+        _asyncRefreshInFlight = true;
+        SetBusy(true, L["State_Busy_Refresh"]);
+        try
+        {
+            var probeResult = await Task.Run(ProbeStatusSnapshot).ConfigureAwait(false);
+            _dispatchToUi(() =>
+            {
+                ApplyStatusSnapshot(probeResult, silentIfError, announceConnectionChange: true);
+                SetBusy(false);
+                _asyncRefreshInFlight = false;
+            });
+        }
+        catch
+        {
+            _dispatchToUi(() =>
+            {
+                SetBusy(false);
+                _asyncRefreshInFlight = false;
+            });
+        }
+    }
+
+    private sealed record StatusProbeSnapshot(
+        bool Found,
+        bool Wired,
+        BatteryInfo Battery,
+        FirmwareInfo Firmware,
+        string Error,
+        string TransportName);
+
+    private StatusProbeSnapshot ProbeStatusSnapshot()
     {
         var wired = TryQueryBattery(_wiredTransport, out var battery, out var error);
         if (!wired && !TryQueryBattery(_wirelessTransport, out battery, out _))
+            return new StatusProbeSnapshot(false, false, default, default, error, "Not connected");
+
+        FirmwareInfo fw = default;
+        var fwError = string.Empty;
+        if (wired)
         {
-            MarkDisconnected(error);
+            try
+            {
+                var report = _wiredTransport.Query(StatusQuery.Firmware);
+                fw = FirmwareStatus.ParseInfo(report, FalchionDevice.Wired);
+            }
+            catch (Exception ex) when (IsStatusError(ex))
+            {
+                fwError = ex.Message;
+            }
+        }
+
+        var transportName = (wired ? _wiredTransport : _wirelessTransport).TransportName;
+        return new StatusProbeSnapshot(true, wired, battery, fw, fwError, transportName);
+    }
+
+    private void RefreshStatusInternal(bool silentIfError, bool announceConnectionChange)
+    {
+        SetBusy(true, L["State_Busy_Refresh"]);
+        try
+        {
+            var snapshot = ProbeStatusSnapshot();
+            ApplyStatusSnapshot(snapshot, silentIfError, announceConnectionChange);
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    private void ApplyStatusSnapshot(StatusProbeSnapshot snapshot, bool silentIfError, bool announceConnectionChange)
+    {
+        var wasConnected = IsConnected;
+        var wasWired = IsWiredConnected;
+
+        if (!snapshot.Found)
+        {
+            MarkDisconnected(snapshot.Error);
             TrayStateChanged?.Invoke();
-            if (!silentIfError)
+            if (announceConnectionChange && _hasCompletedInitialStatusPoll && wasConnected)
+                ShowBanner(BannerKind.Info, L["Msg_ConnectionChanged_Disconnected"]);
+            else if (!silentIfError)
                 ShowBanner(BannerKind.Info, "Not connected");
             return;
         }
 
-        var connectionChanged = !IsConnected || IsWiredConnected != wired;
+        var connectionChanged = !wasConnected || wasWired != snapshot.Wired;
         IsConnected = true;
-        IsWiredConnected = wired;
-        IsWirelessConnected = !wired;
-        ConnectionLabel = wired ? "Connected" : "Wireless · Read-only";
-        DevicePidText = $"0B05:{(wired ? FalchionDevice.Wired : FalchionDevice.Wireless):X4}";
-        TransportDetailText = (wired ? _wiredTransport : _wirelessTransport).TransportName;
-        StatusError = string.Empty;
+        IsWiredConnected = snapshot.Wired;
+        IsWirelessConnected = !snapshot.Wired;
+        ConnectionLabel = snapshot.Wired ? "Connected" : "Wireless · Read-only";
+        DevicePidText = $"0B05:{(snapshot.Wired ? FalchionDevice.Wired : FalchionDevice.Wireless):X4}";
+        TransportDetailText = snapshot.TransportName;
+        StatusError = snapshot.Error;
 
         if (connectionChanged)
             ResetSessionState();
 
-        if (wired)
-            QueryWiredFirmware();
-        else
-            Firmware = default;
-
-        ApplyBatteryInfo(wired ? battery : battery with { SleepTimerRaw = null });
+        Firmware = snapshot.Wired ? snapshot.Firmware : default;
+        ApplyBatteryInfo(snapshot.Wired ? snapshot.Battery : snapshot.Battery with { SleepTimerRaw = null });
         LastUpdatedText = DateTime.Now.ToString("HH:mm:ss");
         EvaluateLowBatteryAlert();
+        EvaluateFullBatteryAlert();
         TrayStateChanged?.Invoke();
+
+        if (announceConnectionChange && _hasCompletedInitialStatusPoll && connectionChanged)
+        {
+            ShowBanner(
+                BannerKind.Info,
+                snapshot.Wired ? L["Msg_ConnectionChanged_Wired"] : L["Msg_ConnectionChanged_Wireless"]);
+        }
     }
 
     private void QueryWiredFirmware()
@@ -935,6 +1459,7 @@ public sealed partial class MainViewModel : ObservableObject
         LastUpdatedText = DateTime.Now.ToString("HH:mm:ss");
         LowBatteryBannerVisible = false;
         _lowBatteryWarnedForCurrentDip = false;
+        _fullBatteryNotified = false;
     }
 
     private void ApplyBatteryInfo(BatteryInfo bat)
@@ -976,19 +1501,48 @@ public sealed partial class MainViewModel : ObservableObject
             _lowBatteryWarnedForCurrentDip = true;
             LowBatteryBannerText = $"Low battery ({BatteryPercent}%)";
             LowBatteryBannerVisible = true;
+            _notificationService.ShowNotification(
+                AppIdentity.DisplayName,
+                LowBatteryBannerText,
+                NotificationKind.Warning);
             TrayStateChanged?.Invoke();
         }
     }
 
-    // Command Execution (wired 0B05:193C only, exclusively VerifiedCommand)
-    private CommandExecutionResult ExecuteCommand(VerifiedCommand command)
+    private void EvaluateFullBatteryAlert()
     {
-        if (CanWrite)
+        if (!IsConnected || !FullBatteryNotificationEnabled)
+            return;
+
+        if (BatteryPercent < 95 || ChargeFlag != 1)
+        {
+            _fullBatteryNotified = false;
+            return;
+        }
+
+        if (BatteryPercent >= 100 && !_fullBatteryNotified)
+        {
+            _fullBatteryNotified = true;
+            _notificationService.ShowNotification(
+                AppIdentity.DisplayName,
+                "Battery fully charged (100%).",
+                NotificationKind.Info);
+        }
+    }
+
+    // Command Execution (wired 0B05:193C only, exclusively VerifiedCommand)
+    private CommandExecutionResult ExecuteCommand(
+        VerifiedCommand command,
+        bool? commitOverride = null,
+        bool showSuccessBanner = true)
+    {
+        var writable = IsWiredConnected && _wiredTransport.SupportsWrites;
+        if (writable)
             QueryWiredFirmware();
 
-        if (!CanWrite || Firmware.Version is null)
+        if (!writable || Firmware.Version is null)
         {
-            var message = !CanWrite ? WriteHint : "Firmware not readable";
+            var message = !writable ? WriteHint : "Firmware not readable";
             var blocked = new CommandExecutionResult(
                 command,
                 IsDryRun: false,
@@ -1000,6 +1554,7 @@ public sealed partial class MainViewModel : ObservableObject
                 TimestampUtc: DateTimeOffset.UtcNow.ToString("O"),
                 Error: message);
 
+            AddLogEntry(blocked, isBlocked: true);
             ShowBanner(BannerKind.Warning, message);
             TrayStateChanged?.Invoke();
             return blocked;
@@ -1008,7 +1563,7 @@ public sealed partial class MainViewModel : ObservableObject
         CommandExecutionResult result;
         try
         {
-            result = _wiredTransport.Execute(command);
+            result = _wiredTransport.Execute(command, commitOverride);
         }
         catch (Exception ex) when (IsStatusError(ex))
         {
@@ -1024,31 +1579,35 @@ public sealed partial class MainViewModel : ObservableObject
                 Error: ex.Message);
         }
 
-        AddLogEntry(result);
+        AddLogEntry(result, isBlocked: false);
         var persistenceWarning = RecordSetting(command, result.Succeeded);
 
         if (!result.Succeeded)
             ShowBanner(BannerKind.Danger, $"Failed: {result.Error ?? "Not confirmed"}");
         else if (persistenceWarning is not null)
             ShowBanner(BannerKind.Warning, persistenceWarning);
-        else
+        else if (showSuccessBanner)
             ShowBanner(BannerKind.Success, $"Applied: {AppCatalogs.FormatCommandSummary(command)}");
 
         return result;
     }
 
-    private void AddLogEntry(CommandExecutionResult result)
+    private void AddLogEntry(CommandExecutionResult result, bool isBlocked)
     {
-        LogEntries.Insert(0, new LogEntryViewModel(result));
+        var entry = new LogEntryViewModel(result, isBlocked);
+        LogEntries.Insert(0, entry);
         while (LogEntries.Count > MaxLogEntries)
             LogEntries.RemoveAt(LogEntries.Count - 1);
         LogCount = LogEntries.Count;
+        RebuildFilteredLogs();
     }
 
     private void UpdateModifiedCounts()
     {
         ModifiedKeysCount = Keys.Count(k => !k.IsProtected && k.CurrentTargetCode != VerifiedCommands.TargetDefault);
         ModifiedTouchCount = TouchZones.Count(z => z.CurrentTargetCode is { } code && code != VerifiedCommands.TargetDefault);
+        if (ModifiedKeysCount == 0)
+            IsResetAllConfirmVisible = false;
     }
 
     private void ShowBanner(BannerKind kind, string message)
@@ -1056,5 +1615,6 @@ public sealed partial class MainViewModel : ObservableObject
         BannerKind = kind;
         BannerMessage = message;
         IsBannerVisible = true;
+        AutoDismissBannerRequested?.Invoke(kind);
     }
 }

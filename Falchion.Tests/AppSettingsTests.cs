@@ -32,7 +32,7 @@ public sealed class AppSettingsTests : IDisposable
         Assert.Equal(25, reloaded.LowBatteryThresholdPercent);
         Assert.Equal(55, reloaded.PollIntervalSeconds);
         using var settings = JsonDocument.Parse(File.ReadAllText(SettingsPath));
-        Assert.Equal(5, settings.RootElement.EnumerateObject().Count());
+        Assert.Equal(18, settings.RootElement.EnumerateObject().Count());
         Assert.Single(_directory.GetFiles());
         Assert.Empty(_wired.History);
     }

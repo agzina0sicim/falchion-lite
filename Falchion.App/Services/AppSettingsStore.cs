@@ -11,6 +11,19 @@ internal sealed record AppSettings
     public int LowBatteryThresholdPercent { get; init; } = 15;
     public bool MinimizeToTrayOnClose { get; init; } = true;
     public bool AutoCheckUpdates { get; init; } = true;
+    public bool FullBatteryNotificationEnabled { get; init; }
+    public bool UpdateNotificationEnabled { get; init; } = true;
+    public bool CrashLogEnabled { get; init; } = true;
+    public string Language { get; init; } = "en";
+    public List<string> FavoriteColors { get; init; } = [];
+    public bool LiveColorPreview { get; init; }
+    public string? SkippedUpdateVersion { get; init; }
+    public bool RememberWindowState { get; init; } = true;
+    public int? LastSection { get; init; }
+    public double? WindowWidth { get; init; }
+    public double? WindowHeight { get; init; }
+    public int? WindowX { get; init; }
+    public int? WindowY { get; init; }
 }
 
 internal sealed class AppSettingsStore(string directory)
@@ -25,6 +38,8 @@ internal sealed class AppSettingsStore(string directory)
     };
 
     private readonly string _path = Path.Combine(directory, FileName);
+
+    public string DirectoryPath => directory;
 
     public static AppSettingsStore ForCurrentUser()
     {

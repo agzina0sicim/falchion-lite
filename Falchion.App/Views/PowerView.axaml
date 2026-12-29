@@ -7,7 +7,7 @@
   <ScrollViewer>
     <StackPanel Spacing="22" Margin="0,0,8,0">
       <!-- Minimal Header -->
-      <TextBlock Classes="page-title" Text="Power" />
+      <TextBlock Classes="page-title" Text="{Binding L[Power_Title]}" />
 
       <!-- Calm Battery Overview (no KPI box grid) -->
       <StackPanel Spacing="10">
@@ -24,16 +24,25 @@
 
       <Border Classes="divider" />
 
-      <!-- Device Power Settings inside ONE clean surface (no 3 heavy cards) -->
+      <!-- Device Power Settings inside ONE clean surface -->
       <StackPanel Spacing="10">
-        <TextBlock Classes="label" Text="Device" />
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="label" Text="{Binding L[Power_Device]}" />
+          <TextBlock Grid.Column="1" Classes="subtle"
+                     Text="{Binding L[State_DeviceRead]}"
+                     IsVisible="{Binding IsWiredConnected}" />
+          <TextBlock Grid.Column="1" Classes="subtle"
+                     Text="{Binding L[State_SessionOnly]}"
+                     IsVisible="{Binding !IsWiredConnected}" />
+        </Grid>
+
         <Border Background="{StaticResource BgSurfaceBrush}"
                 CornerRadius="12"
                 Padding="20,4">
           <StackPanel>
             <!-- Row 1: Sleep-Timer -->
             <Grid ColumnDefinitions="*,176,Auto" ColumnSpacing="14" Margin="0,10">
-              <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="Sleep Timer" />
+              <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_SleepTimer]}" />
               <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                         ItemsSource="{Binding SleepTimers}"
                         SelectedItem="{Binding SelectedSleepTimer}">
@@ -44,7 +53,7 @@
                 </ComboBox.ItemTemplate>
               </ComboBox>
               <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center"
-                      Content="Apply"
+                      Content="{Binding L[Common_Apply]}"
                       Command="{Binding ApplySleepTimerCommand}" />
             </Grid>
 
@@ -52,7 +61,7 @@
 
             <!-- Row 2: Battery Warning LED -->
             <Grid ColumnDefinitions="*,176,Auto" ColumnSpacing="14" Margin="0,10">
-              <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="Battery Warning" />
+              <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_BatteryWarning]}" />
               <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                         ItemsSource="{Binding BatteryWarnings}"
                         SelectedItem="{Binding SelectedBatteryWarning}">
@@ -63,7 +72,7 @@
                 </ComboBox.ItemTemplate>
               </ComboBox>
               <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center"
-                      Content="Apply"
+                      Content="{Binding L[Common_Apply]}"
                       Command="{Binding ApplyBatteryWarningCommand}" />
             </Grid>
 
@@ -71,7 +80,7 @@
 
             <!-- Row 3: Power Save Mode -->
             <Grid ColumnDefinitions="*,176,Auto" ColumnSpacing="14" Margin="0,10">
-              <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="Power Save Mode" />
+              <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_PowerSaveMode]}" />
               <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                         ItemsSource="{Binding PowerSaveActions}"
                         SelectedItem="{Binding SelectedPowerSaveAction}">
@@ -82,7 +91,7 @@
                 </ComboBox.ItemTemplate>
               </ComboBox>
               <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center"
-                      Content="Apply"
+                      Content="{Binding L[Common_Apply]}"
                       Command="{Binding ApplyPowerSaveActionCommand}" />
             </Grid>
           </StackPanel>
@@ -95,20 +104,60 @@
 
       <Border Classes="divider" />
 
-      <!-- Plain Tray Settings -->
+      <!-- Local Profiles (save/apply/delete current lighting + power + touch + keys) -->
+      <StackPanel Spacing="10">
+        <TextBlock Classes="label" Text="{Binding L[Power_Profiles]}" />
+
+        <Border Background="{StaticResource BgSurfaceBrush}"
+                CornerRadius="12"
+                Padding="20,14">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <TextBox Watermark="{Binding L[Power_ProfileNameWatermark]}"
+                       Text="{Binding NewProfileName}" />
+              <Button Grid.Column="1" Classes="secondary"
+                      Content="{Binding L[Power_SaveProfile]}"
+                      Command="{Binding SaveCurrentProfileCommand}" />
+            </Grid>
+
+            <TextBlock Classes="subtle"
+                       IsVisible="{Binding !HasProfiles}"
+                       Text="{Binding L[Power_NoProfiles]}" />
+
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10"
+                  IsVisible="{Binding HasProfiles}">
+              <ComboBox HorizontalAlignment="Stretch"
+                        ItemsSource="{Binding Profiles}"
+                        SelectedItem="{Binding SelectedProfile}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ProfileItemViewModel">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock FontWeight="Medium" Text="{Binding Name}" />
+                      <TextBlock Classes="subtle" VerticalAlignment="Center" Text="{Binding Summary}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <Button Grid.Column="1" Classes="primary"
+                      Content="{Binding L[Power_ApplyProfile]}"
+                      Command="{Binding ApplySelectedProfileCommand}" />
+              <Button Grid.Column="2" Classes="danger"
+                      Content="{Binding L[Common_Delete]}"
+                      Command="{Binding DeleteSelectedProfileCommand}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <Border Classes="divider" />
+
+      <!-- Plain Tray & Notification Settings (polling decoupled from alert toggle) -->
       <StackPanel Spacing="12">
-        <TextBlock Classes="label" Text="System Tray" />
+        <TextBlock Classes="label" Text="{Binding L[Power_SystemTray]}" />
 
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-          <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="Low battery alert" />
-          <ToggleSwitch Grid.Column="1" OnContent="On" OffContent="Off"
-                        IsChecked="{Binding TrayWarningEnabled}" />
-        </Grid>
-
-        <Grid ColumnDefinitions="*,220,44" ColumnSpacing="14"
-              IsEnabled="{Binding TrayWarningEnabled}">
+        <Grid ColumnDefinitions="*,220,44" ColumnSpacing="14">
           <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
-                     VerticalAlignment="Center" Text="Poll interval" />
+                     VerticalAlignment="Center" Text="{Binding L[Power_PollInterval]}" />
           <Slider Grid.Column="1" Minimum="30" Maximum="60" TickFrequency="5" IsSnapToTickEnabled="True"
                   VerticalAlignment="Center"
                   Value="{Binding PollIntervalSeconds}" />
@@ -119,10 +168,16 @@
           </TextBlock>
         </Grid>
 
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_LowBatteryAlert]}" />
+          <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
+                        IsChecked="{Binding TrayWarningEnabled}" />
+        </Grid>
+
         <Grid ColumnDefinitions="*,220,44" ColumnSpacing="14"
               IsEnabled="{Binding TrayWarningEnabled}">
           <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
-                     VerticalAlignment="Center" Text="Warning threshold" />
+                     VerticalAlignment="Center" Text="{Binding L[Power_WarningThreshold]}" />
           <Slider Grid.Column="1" Minimum="5" Maximum="50" TickFrequency="5" IsSnapToTickEnabled="True"
                   VerticalAlignment="Center"
                   Value="{Binding LowBatteryThresholdPercent}" />
@@ -133,18 +188,32 @@
           </TextBlock>
         </Grid>
 
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
+                     VerticalAlignment="Center" Text="{Binding L[Power_FullBatteryAlert]}" />
+          <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
+                        IsChecked="{Binding FullBatteryNotificationEnabled}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
+                     VerticalAlignment="Center" Text="{Binding L[Power_UpdateAlert]}" />
+          <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
+                        IsChecked="{Binding UpdateNotificationEnabled}" />
+        </Grid>
+
         <Border Classes="divider" Margin="0,2" />
 
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-          <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="Keep running in system tray on close" />
-          <ToggleSwitch Grid.Column="1" OnContent="On" OffContent="Off"
+          <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_KeepInTray]}" />
+          <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
                         IsChecked="{Binding MinimizeToTrayOnClose}" />
         </Grid>
 
         <StackPanel Spacing="6">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-            <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="Start with Windows" />
-            <ToggleSwitch Grid.Column="1" OnContent="On" OffContent="Off"
+            <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_StartWithWindows]}" />
+            <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
                           IsChecked="{Binding StartWithWindows}" />
           </Grid>
 
@@ -157,7 +226,7 @@
                        Text="{Binding AutostartHintText}" />
             <Button Grid.Column="1" Classes="secondary" Padding="10,5" FontSize="12"
                     IsVisible="{Binding CanRepairAutostart}"
-                    Content="Update path"
+                    Content="{Binding L[Power_UpdatePath]}"
                     Command="{Binding RepairAutostartCommand}" />
           </Grid>
         </StackPanel>

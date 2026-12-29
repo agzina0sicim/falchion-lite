@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Falchion.Protocol;
 using HidSharp;
 
@@ -60,6 +61,8 @@ public sealed class HidSharpCommandTransport(int? productId = null) : IFalchionC
             bool echoMatched = false;
             bool commitSent = false;
             bool commitEchoMatched = false;
+            long? echoElapsedMs = null;
+            long? commitElapsedMs = null;
 
             try
             {
@@ -69,38 +72,46 @@ public sealed class HidSharpCommandTransport(int? productId = null) : IFalchionC
                 stream.ReadTimeout = 1500;
                 LastDevice = info;
 
+                var echoStart = Stopwatch.GetTimestamp();
                 stream.Write(cmdReport);
                 response = ReadSingleReport(stream);
+                echoElapsedMs = (long)Stopwatch.GetElapsedTime(echoStart).TotalMilliseconds;
                 echoMatched = VerifiedCommands.MatchesEcho(cmdReport, response);
                 if (!echoMatched)
                 {
                     return new CommandExecutionResult(
                         command, false, false, false, false, response, null, timestamp,
-                        "Command echo did not match the transmitted frame.");
+                        "Command echo did not match the transmitted frame.",
+                        echoElapsedMs, null);
                 }
 
                 if (shouldCommit)
                 {
                     commitSent = true;
                     var commitReport = VerifiedCommands.CommitCommand().CopyReport65();
+                    var commitStart = Stopwatch.GetTimestamp();
                     stream.Write(commitReport);
                     commitResponse = ReadSingleReport(stream);
+                    commitElapsedMs = (long)Stopwatch.GetElapsedTime(commitStart).TotalMilliseconds;
                     commitEchoMatched = VerifiedCommands.MatchesEcho(commitReport, commitResponse);
                     if (!commitEchoMatched)
                     {
                         return new CommandExecutionResult(
                             command, false, true, true, false, response, commitResponse, timestamp,
-                            "Commit echo (50 55) did not match.");
+                            "Commit echo (50 55) did not match.",
+                            echoElapsedMs, commitElapsedMs);
                     }
                 }
 
                 return new CommandExecutionResult(
-                    command, false, commitSent, echoMatched, commitEchoMatched, response, commitResponse, timestamp);
+                    command, false, commitSent, echoMatched, commitEchoMatched, response, commitResponse, timestamp,
+                    null, echoElapsedMs, commitElapsedMs);
             }
             catch (Exception e) when (e is IOException or TimeoutException or UnauthorizedAccessException)
             {
                 return new CommandExecutionResult(
-                    command, false, commitSent, echoMatched, commitEchoMatched, response, commitResponse, timestamp, e.Message);
+                    command, false, commitSent, echoMatched, commitEchoMatched, response, commitResponse, timestamp,
+                    e.Message, echoElapsedMs, commitElapsedMs);
             }
         }
     }

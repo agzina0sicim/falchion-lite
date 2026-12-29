@@ -8,12 +8,16 @@
   <Grid RowDefinitions="Auto,*" RowSpacing="24">
     <!-- Minimal Header -->
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-      <TextBlock Classes="page-title" Text="Touch Bar" />
+      <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+        <TextBlock Classes="page-title" Text="{Binding L[Touch_Title]}" />
+        <TextBlock Classes="subtle" VerticalAlignment="Center" Text="{Binding L[State_LocalOnly]}" />
+      </StackPanel>
       <TextBlock Grid.Column="1" FontSize="12.5" VerticalAlignment="Center"
                  Foreground="{StaticResource AccentBrush}"
                  IsVisible="{Binding HasModifiedTouch}">
         <Run Text="{Binding ModifiedTouchCount}" />
-        <Run Text=" modified" />
+        <Run Text=" · " />
+        <Run Text="{Binding L[Keys_Legend_Remapped]}" />
       </TextBlock>
     </Grid>
 
@@ -71,7 +75,7 @@
         </Grid>
 
         <TextBlock Grid.Row="1" Classes="subtle" Margin="36,0,0,0" TextWrapping="Wrap"
-                   Text="Last binding confirmed in this app (cannot be read back from device)." />
+                   Text="{Binding L[Touch_Note]}" />
       </Grid>
 
       <!-- Right Controls: Zone Assignment + Compact LED Segmented Control -->
@@ -85,7 +89,7 @@
             <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding SelectedTouchZone.Label}" />
 
             <StackPanel Spacing="8">
-              <TextBlock Classes="label" Text="Action" />
+              <TextBlock Classes="label" Text="{Binding L[Touch_Action]}" />
               <ComboBox HorizontalAlignment="Stretch"
                         ItemsSource="{Binding VerifiedTargets}"
                         SelectedItem="{Binding SelectedTouchTarget}">
@@ -99,10 +103,10 @@
 
             <StackPanel Spacing="8">
               <Button Classes="primary" HorizontalAlignment="Stretch"
-                      Content="Apply"
+                      Content="{Binding L[Common_Apply]}"
                       Command="{Binding ApplySelectedTouchZoneCommand}" />
               <Button Classes="secondary" HorizontalAlignment="Stretch"
-                      Content="Reset"
+                      Content="{Binding L[Common_Reset]}"
                       Command="{Binding ResetSelectedTouchZoneCommand}" />
             </StackPanel>
           </StackPanel>
@@ -111,20 +115,20 @@
 
           <!-- Compact Touch-LED Mode Segmented Control -->
           <StackPanel Spacing="10">
-            <TextBlock Classes="label" Text="Bar Lighting" />
+            <TextBlock Classes="label" Text="{Binding L[Touch_BarLighting]}" />
             <Border Classes="segmented">
               <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
                 <Button Click="OnBatteryLedModeClick"
                         Classes="seg-btn"
                         Classes.active="{Binding IsTouchLedBatteryMode}"
                         IsEnabled="{Binding CanWrite}"
-                        Content="Battery Level" />
+                        Content="{Binding L[Touch_BatteryLevel]}" />
                 <Button Grid.Column="1"
                         Click="OnSyncLedModeClick"
                         Classes="seg-btn"
                         Classes.active="{Binding IsTouchLedSyncMode}"
                         IsEnabled="{Binding CanWrite}"
-                        Content="Synced" />
+                        Content="{Binding L[Touch_Synced]}" />
               </Grid>
             </Border>
           </StackPanel>

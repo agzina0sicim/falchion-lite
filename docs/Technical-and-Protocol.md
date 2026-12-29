@@ -63,7 +63,7 @@ The per-user installer (`installer/Falchion-Lite.iss`, `PrivilegesRequired=lowes
   - **Displayed in Task Manager (*Startup apps*):** `Falchion Lite` (`ProductName` / `AssemblyTitle` of the EXE). If disabled there, the app reads `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run` and displays the state accordingly.
 - **Updates:** Fixed `AppId` for clean in-place upgrades. A running instance is gracefully closed before update or uninstall via `Local\Falchion-Lite.Shutdown` (fallback: `AppMutex` / `CloseApplications`). On silent updates via the built-in updater (`/RELAUNCH=1`), the new version relaunches automatically afterward. The autostart checkbox reflects the actual registry state during updates (even if toggled inside the app) and updates the executable path if needed.
 - **Uninstall:** Removes the "Apps & Features" entry, shortcuts, and the registry values under `Run` and `StartupApproved\Run` (even if autostart was enabled later inside the app). Personal app data in `%APPDATA%\Falchion-Lite\` (`settings.json`, `touch-state.json`) is not deleted automatically.
-- **Windows SmartScreen note:** Releases are not commercially code-signed. Windows SmartScreen may show a warning on first run (*"More info" → "Run anyway"*). Verify downloads against the published checksums in `SHA256SUMS.txt`.
+- **Windows SmartScreen note:** Releases are not commercially code-signed. Windows SmartScreen may show a warning on first run (*"More info" → "Run anyway"*). Verify downloads against the asset's SHA-256 digest on GitHub Releases.
 
 ## Diagnostics CLI (`Falchion.ProtocolProbe`)
 

@@ -33,8 +33,22 @@ public sealed partial class MainViewModel
         SelectedLightingPreset = LightingPresets[0];
         SelectedReactiveSpeed = ReactiveSpeeds[1];
         LightingIsOff = false;
-        BrightnessPercent = 50;
-        ApplySwatch(ColorSwatches[0]);
+        _syncingColor = true;
+        try
+        {
+            BrightnessPercent = 50;
+            var first = ColorSwatches[0];
+            LightR = first.R;
+            LightG = first.G;
+            LightB = first.B;
+            HexColorInput = first.Hex;
+            HexColorError = string.Empty;
+            UpdatePreviewBrush(first.R, first.G, first.B);
+        }
+        finally
+        {
+            _syncingColor = false;
+        }
     }
 
     private string? RecordSetting(VerifiedCommand command, bool succeeded)
@@ -119,12 +133,27 @@ public sealed partial class MainViewModel
         if (LightingIsOff)
             return;
 
-        SelectedLightingPreset = LightingPresets.First(p => (byte)p.Preset == report[3]);
-        if (SelectedPresetSupportsColor)
-            HexColorInput = $"#{report[10]:X2}{report[11]:X2}{report[12]:X2}";
-        if (SelectedPresetSupportsBrightness)
-            BrightnessPercent = report[6];
-        if (SelectedPresetSupportsSpeed)
-            SelectedReactiveSpeed = ReactiveSpeeds.First(s => (byte)s.Value == report[5]);
+        _syncingColor = true;
+        try
+        {
+            SelectedLightingPreset = LightingPresets.First(p => (byte)p.Preset == report[3]);
+            if (SelectedPresetSupportsColor)
+            {
+                LightR = report[10];
+                LightG = report[11];
+                LightB = report[12];
+                HexColorInput = $"#{report[10]:X2}{report[11]:X2}{report[12]:X2}";
+                HexColorError = string.Empty;
+                UpdatePreviewBrush(report[10], report[11], report[12]);
+            }
+            if (SelectedPresetSupportsBrightness)
+                BrightnessPercent = report[6];
+            if (SelectedPresetSupportsSpeed)
+                SelectedReactiveSpeed = ReactiveSpeeds.First(s => (byte)s.Value == report[5]);
+        }
+        finally
+        {
+            _syncingColor = false;
+        }
     }
 }

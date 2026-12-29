@@ -2,7 +2,11 @@ using Falchion.App.Models;
 
 namespace Falchion.App.Services;
 
-internal sealed record StartupOptions(AppSection InitialSection, bool StartInTray, bool SmokeTray);
+internal sealed record StartupOptions(
+    AppSection InitialSection,
+    bool StartInTray,
+    bool SmokeTray,
+    bool HasExplicitSection = false);
 
 internal static class StartupArguments
 {
@@ -15,9 +19,10 @@ internal static class StartupArguments
         var section = AppSection.Keys;
         var startInTray = false;
         var smokeTray = false;
+        var hasExplicitSection = false;
 
         if (args is null)
-            return new StartupOptions(section, startInTray, smokeTray);
+            return new StartupOptions(section, startInTray, smokeTray, hasExplicitSection);
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -32,6 +37,7 @@ internal static class StartupArguments
                      Enum.IsDefined((AppSection)idx))
             {
                 section = (AppSection)idx;
+                hasExplicitSection = true;
                 i++;
             }
             else if (string.Equals(arg, SmokeTrayFlag, StringComparison.OrdinalIgnoreCase))
@@ -40,6 +46,6 @@ internal static class StartupArguments
             }
         }
 
-        return new StartupOptions(section, startInTray, smokeTray);
+        return new StartupOptions(section, startInTray, smokeTray, hasExplicitSection);
     }
 }

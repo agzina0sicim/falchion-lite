@@ -9,17 +9,20 @@
     <StackPanel Spacing="24">
       <!-- Minimal Header -->
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-        <TextBlock Classes="page-title" Text="Lighting" VerticalAlignment="Center" />
+        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <TextBlock Classes="page-title" Text="{Binding L[Lighting_Title]}" />
+          <TextBlock Classes="subtle" VerticalAlignment="Center" Text="{Binding L[State_SessionOnly]}" />
+        </StackPanel>
         <Button Grid.Column="1" Classes="ghost" VerticalAlignment="Center"
-                Content="Turn Off"
+                Content="{Binding L[Lighting_TurnOff]}"
                 Command="{Binding TurnOffLightingCommand}" />
       </Grid>
 
       <!-- Two-Column Layout: Calm Effect List + Hairline-Separated Controls -->
-      <Grid ColumnDefinitions="*,340" ColumnSpacing="0">
+      <Grid ColumnDefinitions="*,360" ColumnSpacing="0">
         <!-- 10 Effects as Airy 2-Column Grid -->
         <StackPanel Margin="0,0,32,0" Spacing="12">
-          <TextBlock Classes="label" Text="Effect" />
+          <TextBlock Classes="label" Text="{Binding L[Lighting_Effect]}" />
 
           <ItemsControl ItemsSource="{Binding LightingPresets}">
             <ItemsControl.ItemsPanel>
@@ -55,13 +58,13 @@
                 BorderBrush="{StaticResource DividerBrush}"
                 BorderThickness="1,0,0,0"
                 Padding="28,0,0,0">
-          <StackPanel Spacing="22">
+          <StackPanel Spacing="20">
             <!-- Selected Effect Title -->
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding SelectedLightingPreset.Label}" />
               <TextBlock Grid.Column="1" Classes="subtle" VerticalAlignment="Center"
                          IsVisible="{Binding LightingIsOff}"
-                         Text="Off" />
+                         Text="{Binding L[Common_Off]}" />
             </Grid>
 
             <!-- Sleek Light Preview Strip -->
@@ -70,8 +73,8 @@
             </StackPanel>
 
             <!-- Color Section (Static / Reactive) -->
-            <StackPanel Spacing="14" IsVisible="{Binding SelectedPresetSupportsColor}">
-              <TextBlock Classes="label" Text="Color" />
+            <StackPanel Spacing="12" IsVisible="{Binding SelectedPresetSupportsColor}">
+              <TextBlock Classes="label" Text="{Binding L[Lighting_Color]}" />
 
               <!-- Compact Swatch Circles -->
               <ItemsControl ItemsSource="{Binding ColorSwatches}">
@@ -92,6 +95,47 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
+
+              <!-- Favorite Colors -->
+              <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="subtle" VerticalAlignment="Center" Text="{Binding L[Lighting_Favorites]}" />
+                  <Button Grid.Column="1" Classes="ghost" Padding="8,3" FontSize="11"
+                          Content="{Binding L[Lighting_AddFavorite]}"
+                          Command="{Binding AddFavoriteColorCommand}" />
+                </Grid>
+
+                <TextBlock Classes="subtle" FontSize="11"
+                           IsVisible="{Binding !HasFavoriteColors}"
+                           Text="{Binding L[Lighting_NoFavorites]}" />
+
+                <ItemsControl ItemsSource="{Binding FavoriteColors}" IsVisible="{Binding HasFavoriteColors}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:ColorSwatch">
+                      <StackPanel Orientation="Horizontal" Margin="0,0,8,6" Spacing="2">
+                        <Button Click="OnSwatchClick"
+                                Width="22" Height="22" Padding="0"
+                                CornerRadius="11"
+                                BorderThickness="1"
+                                BorderBrush="#44FFFFFF"
+                                ToolTip.Tip="{Binding Hex}"
+                                Background="{Binding Hex, Converter={x:Static conv:HexColorToBrushConverter.Instance}}" />
+                        <Button Click="OnRemoveFavoriteClick"
+                                Classes="ghost"
+                                Width="16" Height="16" Padding="0"
+                                FontSize="10"
+                                ToolTip.Tip="Remove"
+                                Content="×" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
 
               <!-- RGB Sliders -->
               <Grid ColumnDefinitions="18,*,34" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="10">
@@ -118,7 +162,7 @@
             <!-- Brightness (Static / Reactive) -->
             <StackPanel Spacing="10" IsVisible="{Binding SelectedPresetSupportsBrightness}">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Classes="label" Text="Brightness" />
+                <TextBlock Classes="label" Text="{Binding L[Lighting_Brightness]}" />
                 <TextBlock Grid.Column="1" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}">
                   <Run Text="{Binding BrightnessPercent}" />
                   <Run Text="%" />
@@ -150,9 +194,23 @@
               </Border>
             </StackPanel>
 
+            <!-- Opt-in Live Preview (no 50 55 commit) -->
+            <StackPanel Spacing="4" IsVisible="{Binding SelectedPresetSupportsColor}">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <TextBlock FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                           VerticalAlignment="Center" TextWrapping="Wrap"
+                           Text="{Binding L[Lighting_LivePreview]}" />
+                <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
+                              IsChecked="{Binding LiveColorPreview}" />
+              </Grid>
+              <TextBlock Classes="subtle" FontSize="10.5" TextWrapping="Wrap"
+                         IsVisible="{Binding LiveColorPreview}"
+                         Text="{Binding L[Lighting_LivePreviewHint]}" />
+            </StackPanel>
+
             <!-- Speed (Reactive only) -->
             <StackPanel Spacing="8" IsVisible="{Binding SelectedPresetSupportsSpeed}">
-              <TextBlock Classes="label" Text="Speed" />
+              <TextBlock Classes="label" Text="{Binding L[Lighting_Speed]}" />
               <ComboBox HorizontalAlignment="Stretch"
                         ItemsSource="{Binding ReactiveSpeeds}"
                         SelectedItem="{Binding SelectedReactiveSpeed}" />
@@ -160,7 +218,7 @@
 
             <StackPanel Spacing="8" Margin="0,4,0,0">
               <Button Classes="primary" HorizontalAlignment="Stretch"
-                      Content="Apply"
+                      Content="{Binding L[Common_Apply]}"
                       Command="{Binding ApplyLightingCommand}" />
               <TextBlock Classes="subtle"
                          IsVisible="{Binding ShowWriteHint}" TextWrapping="Wrap"

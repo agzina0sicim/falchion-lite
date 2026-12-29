@@ -6,20 +6,51 @@
              x:DataType="vm:MainViewModel">
   <Grid RowDefinitions="Auto,*" RowSpacing="24">
     <!-- Minimal Section Header -->
-    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-      <TextBlock Classes="page-title" Text="Keys" />
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14">
+      <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+        <TextBlock Classes="page-title" Text="{Binding L[Keys_Title]}" />
+        <TextBlock Classes="subtle" VerticalAlignment="Center" Text="{Binding L[State_SessionOnly]}" />
+      </StackPanel>
+
       <TextBlock Grid.Column="1" FontSize="12.5" VerticalAlignment="Center"
                  Foreground="{StaticResource AccentBrush}"
                  IsVisible="{Binding HasModifiedKeys}">
         <Run Text="{Binding ModifiedKeysCount}" />
-        <Run Text=" modified" />
+        <Run Text=" · " />
+        <Run Text="{Binding L[Keys_Legend_Remapped]}" />
       </TextBlock>
+
+      <Button Grid.Column="2" Classes="ghost" Padding="10,5" FontSize="12"
+              IsVisible="{Binding HasModifiedKeys}"
+              IsEnabled="{Binding CanWrite}"
+              Content="{Binding L[Keys_ResetAll]}"
+              Command="{Binding RequestResetAllModifiedKeysCommand}" />
     </Grid>
 
     <!-- Main Split: Calm Keyboard Stage + Hairline-Separated Inspector -->
-    <Grid Grid.Row="1" ColumnDefinitions="*,280" ColumnSpacing="0">
+    <Grid Grid.Row="1" ColumnDefinitions="*,290" ColumnSpacing="0">
       <!-- Keyboard Stage (flattened: single calm surface) -->
       <StackPanel Spacing="18" VerticalAlignment="Center" Margin="0,0,28,0">
+        <!-- Inline 2-step Reset All Confirmation -->
+        <Border IsVisible="{Binding IsResetAllConfirmVisible}"
+                Background="#211B11"
+                BorderBrush="#3E3018"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="14,10">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+            <TextBlock FontSize="12.5" VerticalAlignment="Center"
+                       Foreground="{StaticResource TextPrimaryBrush}"
+                       Text="{Binding ResetAllConfirmText}" />
+            <Button Grid.Column="1" Classes="danger" Padding="12,5" FontSize="12"
+                    Content="{Binding L[Common_Confirm]}"
+                    Command="{Binding ConfirmResetAllModifiedKeysCommand}" />
+            <Button Grid.Column="2" Classes="ghost" Padding="10,5" FontSize="12"
+                    Content="{Binding L[Common_Cancel]}"
+                    Command="{Binding CancelResetAllModifiedKeysCommand}" />
+          </Grid>
+        </Border>
+
         <Border Background="{StaticResource BgSurfaceBrush}"
                 CornerRadius="14"
                 Padding="28,32">
@@ -44,19 +75,19 @@
         <StackPanel Orientation="Horizontal" Spacing="20" HorizontalAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Border Width="8" Height="8" CornerRadius="2" Background="#1D2027" BorderBrush="#2C313C" BorderThickness="1" VerticalAlignment="Center" />
-            <TextBlock Classes="subtle" Text="Default" />
+            <TextBlock Classes="subtle" Text="{Binding L[Keys_Legend_Default]}" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Border Width="8" Height="8" CornerRadius="2" Background="#132A30" BorderBrush="#2EC4D6" BorderThickness="1" VerticalAlignment="Center" />
-            <TextBlock Classes="subtle" Text="Remapped" />
+            <TextBlock Classes="subtle" Text="{Binding L[Keys_Legend_Remapped]}" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Border Width="8" Height="8" CornerRadius="2" Background="#2B1A1D" BorderBrush="#9F3F48" BorderThickness="1" VerticalAlignment="Center" />
-            <TextBlock Classes="subtle" Text="Disabled" />
+            <TextBlock Classes="subtle" Text="{Binding L[Keys_Legend_Disabled]}" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Path Classes="icon" Width="10" Height="10" Stroke="{StaticResource TextSubtleBrush}" Data="{StaticResource IconLock}" VerticalAlignment="Center" />
-            <TextBlock Classes="subtle" Text="Protected" />
+            <TextBlock Classes="subtle" Text="{Binding L[Keys_Legend_Protected]}" />
           </StackPanel>
         </StackPanel>
       </StackPanel>
@@ -79,14 +110,17 @@
                         IsVisible="{Binding SelectedKey.IsProtected}">
               <Path Classes="icon" Width="13" Height="13" Stroke="{StaticResource TextMutedBrush}"
                     Data="{StaticResource IconLock}" VerticalAlignment="Center" />
-              <TextBlock Classes="muted" VerticalAlignment="Center" Text="Protected" />
+              <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding L[Keys_Protected]}" />
             </StackPanel>
 
             <!-- Editable Target Controls -->
-            <StackPanel Spacing="12" IsVisible="{Binding CanEditSelectedKey}">
-              <TextBlock Classes="label" Text="Target Action" />
+            <StackPanel Spacing="10" IsVisible="{Binding CanEditSelectedKey}">
+              <TextBlock Classes="label" Text="{Binding L[Keys_TargetAction]}" />
+              <TextBox FontSize="12"
+                       Watermark="{Binding L[Keys_SearchTarget]}"
+                       Text="{Binding TargetSearchText}" />
               <ComboBox HorizontalAlignment="Stretch"
-                        ItemsSource="{Binding VerifiedTargets}"
+                        ItemsSource="{Binding FilteredKeyTargets}"
                         SelectedItem="{Binding SelectedKeyTarget}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="models:ChoiceOption`1">
@@ -97,15 +131,15 @@
 
               <Button Classes="primary" HorizontalAlignment="Stretch"
                       Margin="0,4,0,0"
-                      Content="Apply"
+                      Content="{Binding L[Common_Apply]}"
                       Command="{Binding ApplySelectedKeyCommand}" />
 
               <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                 <Button Classes="secondary" HorizontalAlignment="Stretch"
-                        Content="Reset"
+                        Content="{Binding L[Common_Reset]}"
                         Command="{Binding ResetSelectedKeyCommand}" />
                 <Button Grid.Column="1" Classes="danger" HorizontalAlignment="Stretch"
-                        Content="Disable"
+                        Content="{Binding L[Common_Disable]}"
                         Command="{Binding DisableSelectedKeyCommand}" />
               </Grid>
 
@@ -119,22 +153,23 @@
             <!-- Collapsed Technical Details -->
             <Expander IsExpanded="False">
               <Expander.Header>
-                <TextBlock FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextMutedBrush}" Text="Details" />
+                <TextBlock FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextMutedBrush}"
+                           Text="{Binding L[Common_Details]}" />
               </Expander.Header>
               <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8" Margin="0,4,0,0">
-                <TextBlock Classes="subtle" Text="Firmware Code" />
+                <TextBlock Classes="subtle" Text="{Binding L[Keys_FirmwareCode]}" />
                 <TextBlock Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
                            Text="{Binding SelectedKey.FirmwareCodeHex}" />
 
-                <TextBlock Grid.Row="1" Classes="subtle" Text="HID Usage" />
+                <TextBlock Grid.Row="1" Classes="subtle" Text="{Binding L[Keys_HidUsage]}" />
                 <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
                            Text="{Binding SelectedKey.HidUsageHex}" />
 
-                <TextBlock Grid.Row="2" Classes="subtle" Text="Aura Address" />
+                <TextBlock Grid.Row="2" Classes="subtle" Text="{Binding L[Keys_AuraAddress]}" />
                 <TextBlock Grid.Row="2" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
                            Text="{Binding SelectedKey.AuraCodeHex}" />
 
-                <TextBlock Grid.Row="3" Classes="subtle" Text="Fn Function" />
+                <TextBlock Grid.Row="3" Classes="subtle" Text="{Binding L[Keys_FnFunction]}" />
                 <TextBlock Grid.Row="3" Grid.Column="1" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
                            Text="{Binding SelectedKey.FnFunction, TargetNullValue=—}" />
               </Grid>

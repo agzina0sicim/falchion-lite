@@ -25,6 +25,12 @@ public sealed partial class App : Application
     private DispatcherTimer? _pollTimer;
     private DispatcherTimer? _updateCheckTimer;
     private DispatcherTimer? _smokeTrayTimer;
+    private DispatcherTimer? _bannerDismissTimer;
+    private DispatcherTimer? _deviceChangeDebounceTimer;
+    private DispatcherTimer? _livePreviewDebounceTimer;
+    private DispatcherTimer? _balloonCleanupTimer;
+    private CrashLogService? _crashLog;
+    private WindowsPlatformHost? _platformHost;
     private MainViewModel? _mainViewModel;
     private MainWindow? _mainWindow;
     private WindowIcon? _sharedWindowIcon;
@@ -42,11 +48,26 @@ public sealed partial class App : Application
         {
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
+            SetupCrashLogging();
+
             var options = Program.CurrentStartupOptions;
             LoadSharedIconsOnce();
 
-            _mainViewModel = new MainViewModel(options.InitialSection);
+            _platformHost = new WindowsPlatformHost(
+                onFalchionDeviceChanged: () => Dispatcher.UIThread.Post(ScheduleDeviceChangeRefresh),
+                onNotificationClicked: () => Dispatcher.UIThread.Post(() => ShowOrCreateMainWindow(desktop)));
+
+            _mainViewModel = new MainViewModel(
+                options.InitialSection,
+                explicitSectionOverride: options.HasExplicitSection,
+                notificationService: new TimedNotificationService(_platformHost, ScheduleBalloonCleanup),
+                crashLog: _crashLog,
+                dispatchToUi: action => Dispatcher.UIThread.Post(action));
+
             _mainViewModel.UpdateExitRequested += () => Dispatcher.UIThread.Post(() => ExitApplication(desktop));
+            _mainViewModel.AutoDismissBannerRequested += kind => Dispatcher.UIThread.Post(() => HandleAutoDismissBanner(kind));
+            _mainViewModel.LiveColorPreviewRequested += () => Dispatcher.UIThread.Post(ScheduleLiveColorPreview);
+
             SetupTrayIcon(desktop, _mainViewModel);
             SetupPollingTimer(_mainViewModel);
 
@@ -67,6 +88,112 @@ public sealed partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private void SetupCrashLogging()
+    {
+        try
+        {
+            _crashLog = CrashLogService.ForCurrentUser();
+        }
+        catch (IOException)
+        {
+            return;
+        }
+
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            _crashLog.Record("AppDomain", e.ExceptionObject as Exception);
+        };
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            _crashLog.Record("TaskScheduler", e.Exception);
+        };
+        Dispatcher.UIThread.UnhandledException += (_, e) =>
+        {
+            _crashLog.Record("UIThread", e.Exception);
+        };
+    }
+
+    private void HandleAutoDismissBanner(BannerKind kind)
+    {
+        _bannerDismissTimer?.Stop();
+        if (kind is not (BannerKind.Success or BannerKind.Info))
+            return;
+
+        _bannerDismissTimer ??= CreateTimer(TimeSpan.FromSeconds(4), () =>
+        {
+            _bannerDismissTimer?.Stop();
+            if (!_isShuttingDown &&
+                _mainViewModel is { IsBannerVisible: true, BannerKind: BannerKind.Success or BannerKind.Info })
+            {
+                _mainViewModel.DismissBannerCommand.Execute(null);
+            }
+        });
+        _bannerDismissTimer.Start();
+    }
+
+    private void ScheduleDeviceChangeRefresh()
+    {
+        if (_isShuttingDown)
+            return;
+
+        _deviceChangeDebounceTimer ??= CreateTimer(TimeSpan.FromMilliseconds(600), () =>
+        {
+            _deviceChangeDebounceTimer?.Stop();
+            if (!_isShuttingDown && _mainViewModel is not null)
+                _ = _mainViewModel.RefreshStatusAsync(silentIfError: true);
+        });
+        _deviceChangeDebounceTimer.Stop();
+        _deviceChangeDebounceTimer.Start();
+    }
+
+    private void ScheduleLiveColorPreview()
+    {
+        if (_isShuttingDown)
+            return;
+
+        _livePreviewDebounceTimer ??= CreateTimer(TimeSpan.FromMilliseconds(80), () =>
+        {
+            _livePreviewDebounceTimer?.Stop();
+            if (!_isShuttingDown && _mainViewModel is not null)
+                _mainViewModel.SendLiveColorPreview();
+        });
+        _livePreviewDebounceTimer.Stop();
+        _livePreviewDebounceTimer.Start();
+    }
+
+    private void ScheduleBalloonCleanup()
+    {
+        if (_isShuttingDown)
+            return;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            _balloonCleanupTimer ??= CreateTimer(TimeSpan.FromSeconds(20), () =>
+            {
+                _balloonCleanupTimer?.Stop();
+                _platformHost?.ClearNotificationIcon();
+            });
+            _balloonCleanupTimer.Stop();
+            _balloonCleanupTimer.Start();
+        });
+    }
+
+    private sealed class TimedNotificationService(WindowsPlatformHost host, Action scheduleCleanup) : INotificationService
+    {
+        public void ShowNotification(string title, string message, NotificationKind kind = NotificationKind.Info)
+        {
+            host.ShowNotification(title, message, kind);
+            scheduleCleanup();
+        }
+    }
+
+    private static DispatcherTimer CreateTimer(TimeSpan interval, Action tick)
+    {
+        var timer = new DispatcherTimer { Interval = interval };
+        timer.Tick += (_, _) => tick();
+        return timer;
     }
 
     private void LoadSharedIconsOnce()
@@ -95,10 +222,35 @@ public sealed partial class App : Application
         }
 
         var window = new MainWindow(_mainViewModel, _sharedWindowIcon, _sharedBrandBitmap);
+        RestoreWindowBoundsIfVisible(window, _mainViewModel);
         window.Closed += (_, _) => OnMainWindowClosed(desktop, window);
         _mainWindow = window;
         desktop.MainWindow = window;
         window.RestoreFromTray();
+    }
+
+    private static void RestoreWindowBoundsIfVisible(MainWindow window, MainViewModel vm)
+    {
+        if (!vm.RememberWindowState)
+            return;
+
+        if (vm.WindowWidth is >= 1020 and <= 4000 && vm.WindowHeight is >= 660 and <= 2500)
+        {
+            window.Width = vm.WindowWidth.Value;
+            window.Height = vm.WindowHeight.Value;
+        }
+
+        if (vm.WindowX is { } x && vm.WindowY is { } y && window.Screens is { All.Count: > 0 } screens)
+        {
+            var point = new PixelPoint(x, y);
+            var isVisibleOnScreen = screens.All.Any(screen =>
+                screen.WorkingArea.Contains(new PixelPoint(point.X + 40, point.Y + 40)));
+            if (isVisibleOnScreen)
+            {
+                window.WindowStartupLocation = WindowStartupLocation.Manual;
+                window.Position = point;
+            }
+        }
     }
 
     private void OnMainWindowClosed(IClassicDesktopStyleApplicationLifetime desktop, MainWindow window)
@@ -211,14 +363,15 @@ public sealed partial class App : Application
 
     private void SetupPollingTimer(MainViewModel vm)
     {
+        // Polling runs independently of low-battery alert setting so tray battery stays current.
         _pollTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromSeconds(vm.PollIntervalSeconds)
         };
         _pollTimer.Tick += (_, _) =>
         {
-            if (vm.TrayWarningEnabled)
-                vm.PollBatteryReadOnly();
+            if (!_isShuttingDown)
+                _ = vm.RefreshStatusAsync(silentIfError: true);
         };
         vm.PollIntervalChanged += seconds =>
         {
@@ -259,29 +412,22 @@ public sealed partial class App : Application
     {
         _isShuttingDown = true;
 
-        if (_smokeTrayTimer is not null)
-        {
-            _smokeTrayTimer.Stop();
-            _smokeTrayTimer = null;
-        }
-
-        if (_pollTimer is not null)
-        {
-            _pollTimer.Stop();
-            _pollTimer = null;
-        }
-
-        if (_updateCheckTimer is not null)
-        {
-            _updateCheckTimer.Stop();
-            _updateCheckTimer = null;
-        }
+        StopAndClear(ref _smokeTrayTimer);
+        StopAndClear(ref _pollTimer);
+        StopAndClear(ref _updateCheckTimer);
+        StopAndClear(ref _bannerDismissTimer);
+        StopAndClear(ref _deviceChangeDebounceTimer);
+        StopAndClear(ref _livePreviewDebounceTimer);
+        StopAndClear(ref _balloonCleanupTimer);
 
         if (_mainViewModel is not null)
         {
             _mainViewModel.TrayStateChanged -= OnTrayStateChanged;
             _mainViewModel.CancelPendingUpdateOperations();
         }
+
+        _platformHost?.Dispose();
+        _platformHost = null;
 
         if (_trayIcon is not null)
         {
@@ -297,5 +443,14 @@ public sealed partial class App : Application
         _sharedBrandBitmap?.Dispose();
         _sharedBrandBitmap = null;
         _sharedWindowIcon = null;
+    }
+
+    private static void StopAndClear(ref DispatcherTimer? timer)
+    {
+        if (timer is not null)
+        {
+            timer.Stop();
+            timer = null;
+        }
     }
 }

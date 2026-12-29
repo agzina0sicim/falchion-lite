@@ -26,42 +26,47 @@
           <!-- Navigation -->
           <StackPanel Grid.Row="1" Spacing="2">
             <Button Classes="nav" Classes.active="{Binding IsKeysSection}"
+                    ToolTip.Tip="Ctrl+1"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Keys}">
               <StackPanel Orientation="Horizontal" Spacing="11">
                 <Path Classes="icon" Width="16" Height="16" Data="{StaticResource IconKeyboard}" />
-                <TextBlock VerticalAlignment="Center" Text="Keys" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Keys]}" />
               </StackPanel>
             </Button>
 
             <Button Classes="nav" Classes.active="{Binding IsTouchSection}"
+                    ToolTip.Tip="Ctrl+2"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Touch}">
               <StackPanel Orientation="Horizontal" Spacing="11">
                 <Path Classes="icon" Width="16" Height="16" Data="{StaticResource IconTouch}" />
-                <TextBlock VerticalAlignment="Center" Text="Touch Bar" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Touch]}" />
               </StackPanel>
             </Button>
 
             <Button Classes="nav" Classes.active="{Binding IsLightingSection}"
+                    ToolTip.Tip="Ctrl+3"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Lighting}">
               <StackPanel Orientation="Horizontal" Spacing="11">
                 <Path Classes="icon" Width="16" Height="16" Data="{StaticResource IconSun}" />
-                <TextBlock VerticalAlignment="Center" Text="Lighting" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Lighting]}" />
               </StackPanel>
             </Button>
 
             <Button Classes="nav" Classes.active="{Binding IsPowerSection}"
+                    ToolTip.Tip="Ctrl+4"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Power}">
               <StackPanel Orientation="Horizontal" Spacing="11">
                 <Path Classes="icon" Width="16" Height="16" Data="{StaticResource IconBattery}" />
-                <TextBlock VerticalAlignment="Center" Text="Power" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Power]}" />
               </StackPanel>
             </Button>
 
             <Button Classes="nav" Classes.active="{Binding IsLogSection}"
+                    ToolTip.Tip="Ctrl+5"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Log}">
               <StackPanel Orientation="Horizontal" Spacing="11">
                 <Path Classes="icon" Width="16" Height="16" Data="{StaticResource IconInfo}" />
-                <TextBlock VerticalAlignment="Center" Text="Info" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Info]}" />
               </StackPanel>
             </Button>
           </StackPanel>
@@ -77,7 +82,7 @@
                 Padding="28,0"
                 Height="54">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-            <!-- Left: Status dot + short connection state -->
+            <!-- Left: Status dot + short connection state + busy hint -->
             <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
               <Ellipse Classes="status-dot"
                        Classes.wired="{Binding IsWiredConnected}"
@@ -87,6 +92,11 @@
                          Foreground="{StaticResource TextSecondaryBrush}"
                          VerticalAlignment="Center"
                          Text="{Binding ConnectionLabel}" />
+              <TextBlock FontSize="11.5"
+                         Foreground="{StaticResource AccentBrush}"
+                         VerticalAlignment="Center"
+                         IsVisible="{Binding IsBusy}"
+                         Text="{Binding BusyText}" />
             </StackPanel>
 
             <!-- Right: Battery + Slim Refresh Icon Button -->
@@ -99,8 +109,9 @@
                          Text="{Binding BatterySummaryText}" />
 
               <Button Classes="icon-btn"
-                      ToolTip.Tip="Refresh"
-                      Command="{Binding RefreshStatusCommand}">
+                      Click="OnRefreshClick"
+                      IsEnabled="{Binding NotBusy}"
+                      ToolTip.Tip="F5">
                 <Path Classes="icon" Width="14" Height="14" Data="{StaticResource IconRefresh}" />
               </Button>
             </StackPanel>
@@ -154,7 +165,7 @@
             <TextBlock FontSize="12.5" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"
                        Text="{Binding UpdateBannerText}" />
             <Button Grid.Column="1" Classes="secondary" Padding="10,4" FontSize="12"
-                    Content="View"
+                    Content="{Binding L[Common_View]}"
                     Command="{Binding ShowUpdateSectionCommand}" />
             <Button Grid.Column="2" Classes="icon-btn" Width="24" Height="24" Padding="5"
                     Command="{Binding DismissUpdateBannerCommand}">
