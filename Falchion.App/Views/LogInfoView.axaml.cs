@@ -93,6 +93,69 @@ public sealed partial class LogInfoView : UserControl
             await CopyHexAsync(vm, entry.CommitResponseHexGrouped);
     }
 
+    private async void OnExportBackupClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
+        if (storage is null)
+            return;
+
+        try
+        {
+            var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = vm.L["Info_BackupExport"],
+                SuggestedFileName = $"falchion-lite-backup-{DateTime.Now:yyyyMMdd-HHmmss}.json",
+                DefaultExtension = "json",
+                FileTypeChoices = [new FilePickerFileType("JSON Backup") { Patterns = ["*.json"] }]
+            });
+            if (file is null)
+                return;
+
+            await using var stream = await file.OpenWriteAsync();
+            await using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            await writer.WriteAsync(vm.ExportFullBackupJson());
+            vm.NotifyBackupExported();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            vm.NotifyClipboardError(ex.Message);
+        }
+    }
+
+    private async void OnImportBackupClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
+        if (storage is null)
+            return;
+
+        try
+        {
+            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = vm.L["Info_BackupImport"],
+                AllowMultiple = false,
+                FileTypeFilter = [new FilePickerFileType("JSON Backup") { Patterns = ["*.json"] }]
+            });
+            if (files.Count == 0)
+                return;
+
+            await using var stream = await files[0].OpenReadAsync();
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            var json = await reader.ReadToEndAsync();
+            vm.ImportFullBackupJson(json);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            vm.NotifyClipboardError(ex.Message);
+        }
+    }
+
     private async Task CopyHexAsync(MainViewModel vm, string hex)
     {
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;

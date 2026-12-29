@@ -24,7 +24,7 @@ public sealed partial class MainViewModel
         _availableRelease is null ? string.Empty : $"v{_availableRelease.VersionDisplay}";
 
     public string UpdateBannerText =>
-        _availableRelease is null ? string.Empty : $"Update available: v{_availableRelease.VersionDisplay}";
+        _availableRelease is null ? string.Empty : L.Format("Upd_Banner", _availableRelease.VersionDisplay);
 
     public string ReleaseNotesText
     {
@@ -105,7 +105,7 @@ public sealed partial class MainViewModel
         if (interactive)
         {
             IsUpdateStatusError = false;
-            UpdateStatusText = "Checking for updates…";
+            UpdateStatusText = L["Upd_Checking"];
         }
 
         try
@@ -131,7 +131,7 @@ public sealed partial class MainViewModel
 
                 SetAvailableRelease(result.Release);
                 IsUpdateStatusError = false;
-                UpdateStatusText = $"New version v{result.Release.VersionDisplay} available.";
+                UpdateStatusText = L.Format("Upd_Available", result.Release.VersionDisplay);
                 UpdateBannerVisible = !isSkipped;
                 TrayStateChanged?.Invoke();
 
@@ -139,7 +139,7 @@ public sealed partial class MainViewModel
                 {
                     _notificationService.ShowNotification(
                         AppIdentity.DisplayName,
-                        $"Update available: v{result.Release.VersionDisplay}",
+                        L.Format("Upd_Banner", result.Release.VersionDisplay),
                         NotificationKind.Info);
                 }
                 break;
@@ -150,7 +150,7 @@ public sealed partial class MainViewModel
                 if (interactive)
                 {
                     IsUpdateStatusError = false;
-                    UpdateStatusText = $"You are up to date ({AppVersionText}).";
+                    UpdateStatusText = L.Format("Upd_UpToDate", AppVersionText);
                 }
                 TrayStateChanged?.Invoke();
                 break;
@@ -161,7 +161,7 @@ public sealed partial class MainViewModel
                 if (interactive)
                 {
                     IsUpdateStatusError = true;
-                    UpdateStatusText = result.ErrorMessage ?? "No compatible Windows installer found in release.";
+                    UpdateStatusText = result.ErrorMessage ?? L["Upd_NoAsset"];
                 }
                 break;
 
@@ -169,7 +169,7 @@ public sealed partial class MainViewModel
                 if (interactive)
                 {
                     IsUpdateStatusError = true;
-                    UpdateStatusText = result.ErrorMessage ?? "Update check failed.";
+                    UpdateStatusText = result.ErrorMessage ?? L["Upd_Failed"];
                 }
                 break;
         }
@@ -212,18 +212,18 @@ public sealed partial class MainViewModel
         IsDownloadingUpdate = true;
         IsUpdateStatusError = false;
         UpdateDownloadProgress = 0;
-        UpdateStatusText = $"Downloading v{release.VersionDisplay}…";
+        UpdateStatusText = L.Format("Upd_Downloading", release.VersionDisplay);
 
         try
         {
             var progress = new Progress<double>(percent =>
             {
                 UpdateDownloadProgress = percent;
-                UpdateStatusText = $"Downloading v{release.VersionDisplay} ({percent:0}%)…";
+                UpdateStatusText = L.Format("Upd_DownloadingPct", release.VersionDisplay, percent);
             });
 
             var installerPath = await _updateService.DownloadInstallerAsync(release, progress, cts.Token);
-            UpdateStatusText = "Starting installer…";
+            UpdateStatusText = L["Upd_Starting"];
 
             if (!_updateService.LaunchInstaller(installerPath, out var launchError))
             {
@@ -234,13 +234,13 @@ public sealed partial class MainViewModel
             }
 
             UpdateBannerVisible = false;
-            ShowBanner(BannerKind.Success, $"Installing update v{release.VersionDisplay}…");
+            ShowBanner(BannerKind.Success, L.Format("Upd_Installing", release.VersionDisplay));
             UpdateExitRequested?.Invoke();
         }
         catch (OperationCanceledException)
         {
             IsUpdateStatusError = false;
-            UpdateStatusText = "Download canceled.";
+            UpdateStatusText = L["Upd_Canceled"];
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or TaskCanceledException)
         {

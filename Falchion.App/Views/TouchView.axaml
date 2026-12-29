@@ -4,7 +4,8 @@
              xmlns:models="using:Falchion.App.Models"
              xmlns:conv="using:Falchion.App.Converters"
              x:Class="Falchion.App.Views.TouchView"
-             x:DataType="vm:MainViewModel">
+             x:DataType="vm:MainViewModel"
+             x:Name="Root">
   <Grid RowDefinitions="Auto,*" RowSpacing="24">
     <!-- Minimal Header -->
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
@@ -57,7 +58,7 @@
                             Data="{Binding IconKey, Converter={x:Static conv:ResourceGeometryConverter.Instance}}" />
 
                       <TextBlock Grid.Column="1" FontSize="13.5" FontWeight="Medium"
-                                 VerticalAlignment="Center" Text="{Binding Label}" />
+                                 VerticalAlignment="Center" Text="{Binding DisplayLabel}" />
 
                       <TextBlock Grid.Column="2" FontSize="12.5"
                                  VerticalAlignment="Center"
@@ -86,7 +87,7 @@
         <StackPanel Spacing="24">
           <!-- Selected Zone Editor -->
           <StackPanel Spacing="14">
-            <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding SelectedTouchZone.Label}" />
+            <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding SelectedTouchZone.DisplayLabel}" />
 
             <StackPanel Spacing="8">
               <TextBlock Classes="label" Text="{Binding L[Touch_Action]}" />
@@ -95,7 +96,14 @@
                         SelectedItem="{Binding SelectedTouchTarget}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="models:ChoiceOption`1">
-                    <TextBlock Text="{Binding Label}" />
+                    <TextBlock>
+                      <TextBlock.Text>
+                        <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
+                          <Binding />
+                          <Binding Path="DataContext.L.Language" ElementName="Root" x:CompileBindings="False" />
+                        </MultiBinding>
+                      </TextBlock.Text>
+                    </TextBlock>
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>

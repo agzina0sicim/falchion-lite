@@ -2,8 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Falchion.App.ViewModels"
              xmlns:models="using:Falchion.App.Models"
+             xmlns:conv="using:Falchion.App.Converters"
              x:Class="Falchion.App.Views.KeysView"
-             x:DataType="vm:MainViewModel">
+             x:DataType="vm:MainViewModel"
+             x:Name="Root">
   <Grid RowDefinitions="Auto,*" RowSpacing="24">
     <!-- Minimal Section Header -->
     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14">
@@ -29,7 +31,7 @@
 
     <!-- Main Split: Calm Keyboard Stage + Hairline-Separated Inspector -->
     <Grid Grid.Row="1" ColumnDefinitions="*,290" ColumnSpacing="0">
-      <!-- Keyboard Stage (flattened: single calm surface) -->
+      <!-- Keyboard Stage (flattened: single calm surface with live lighting border tint) -->
       <StackPanel Spacing="18" VerticalAlignment="Center" Margin="0,0,28,0">
         <!-- Inline 2-step Reset All Confirmation -->
         <Border IsVisible="{Binding IsResetAllConfirmVisible}"
@@ -52,18 +54,22 @@
         </Border>
 
         <Border Background="{StaticResource BgSurfaceBrush}"
+                BorderBrush="{Binding KeyboardStageBorderBrush}"
+                BorderThickness="1"
                 CornerRadius="14"
                 Padding="28,32">
           <Viewbox Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-              <!-- Subtle side touch indicator -->
+              <!-- Live side touch indicator reflecting battery/sync LED mode & color -->
               <Border Width="6" Height="186" CornerRadius="3"
-                      Background="#1E2EC4D6"
+                      Background="#1E252D"
                       VerticalAlignment="Center">
-                <Border Width="6" Height="108" CornerRadius="3"
-                        Background="{StaticResource AccentBrush}"
-                        Opacity="0.6"
-                        VerticalAlignment="Center" />
+                <Border Width="6"
+                        Height="{Binding TouchBarPreviewHeight}"
+                        CornerRadius="3"
+                        Background="{Binding TouchBarPreviewBrush}"
+                        Opacity="0.85"
+                        VerticalAlignment="Bottom" />
               </Border>
               <!-- 69-key proportional DE-ISO canvas -->
               <Canvas x:Name="KeyboardCanvas" Width="832" Height="260" />
@@ -98,7 +104,13 @@
               BorderThickness="1,0,0,0"
               Padding="24,2,0,0">
         <ScrollViewer>
-          <StackPanel Spacing="20">
+          <StackPanel Spacing="18">
+            <!-- Pick key by pressing it physically -->
+            <Button Classes="secondary" HorizontalAlignment="Stretch"
+                    Classes.picking="{Binding IsPickingKey}"
+                    Content="{Binding PickKeyButtonText}"
+                    Command="{Binding TogglePickKeyCommand}" />
+
             <!-- Selected Key Title & Current State -->
             <StackPanel Spacing="4">
               <TextBlock FontSize="26" FontWeight="SemiBold" Text="{Binding SelectedKey.Label}" />
@@ -124,7 +136,14 @@
                         SelectedItem="{Binding SelectedKeyTarget}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="models:ChoiceOption`1">
-                    <TextBlock Text="{Binding Label}" />
+                    <TextBlock>
+                      <TextBlock.Text>
+                        <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
+                          <Binding />
+                          <Binding Path="DataContext.L.Language" ElementName="Root" x:CompileBindings="False" />
+                        </MultiBinding>
+                      </TextBlock.Text>
+                    </TextBlock>
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
@@ -179,4 +198,12 @@
       </Border>
     </Grid>
   </Grid>
+
+  <UserControl.Styles>
+    <Style Selector="Button.picking /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#16282E" />
+      <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    </Style>
+  </UserControl.Styles>
 </UserControl>

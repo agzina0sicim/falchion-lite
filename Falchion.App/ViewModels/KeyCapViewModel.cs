@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Falchion.App.Models;
+using Falchion.App.Services;
 using Falchion.Protocol;
 
 namespace Falchion.App.ViewModels;
@@ -9,7 +10,7 @@ public sealed partial class KeyCapViewModel : ObservableObject
     public const double UnitSize = 52.0;
     public const double GapSize = 4.0;
 
-    public KeyCapViewModel(PhysicalKey key, double x, double y, double width, double height, bool isIsoEnter = false)
+    public KeyCapViewModel(PhysicalKey key, double x, double y, double width, double height, bool isIsoEnter = false, AppLocalizer? localizer = null)
     {
         Key = key;
         X = x;
@@ -17,8 +18,11 @@ public sealed partial class KeyCapViewModel : ObservableObject
         Width = width;
         Height = height;
         IsIsoEnter = isIsoEnter;
+        _localizer = localizer ?? AppLocalizer.Shared;
         _currentTargetCode = VerifiedCommands.TargetDefault;
     }
+
+    private readonly AppLocalizer _localizer;
 
     public PhysicalKey Key { get; }
     public string Label => Key.Label;
@@ -63,7 +67,7 @@ public sealed partial class KeyCapViewModel : ObservableObject
 
     public bool IsModified => !IsProtected && CurrentTargetCode != VerifiedCommands.TargetDefault && !IsDisabled;
     public bool IsDisabled => !IsProtected && CurrentTargetCode == VerifiedCommands.TargetDisabled;
-    public string TargetLabel => IsProtected ? "Protected" : AppCatalogs.GetTargetLabel(CurrentTargetCode);
+    public string TargetLabel => IsProtected ? _localizer["Keys_Protected"] : _localizer.TranslateTarget(CurrentTargetCode);
     public string TargetShortLabel => IsProtected ? string.Empty : AppCatalogs.GetTargetShortLabel(CurrentTargetCode);
 
     public string ToolTipText
@@ -71,14 +75,20 @@ public sealed partial class KeyCapViewModel : ObservableObject
         get
         {
             if (IsProtected)
-                return $"{Label} · Protected";
+                return $"{Label} · {_localizer["Keys_Protected"]}";
 
             var fnPart = HasFnFunction ? $" · Fn: {FnFunction}" : string.Empty;
             return $"{Label} → {TargetLabel}{fnPart}";
         }
     }
 
-    public static IReadOnlyList<KeyCapViewModel> BuildDeIsoLayout()
+    public void NotifyLanguageChanged()
+    {
+        OnPropertyChanged(nameof(TargetLabel));
+        OnPropertyChanged(nameof(ToolTipText));
+    }
+
+    public static IReadOnlyList<KeyCapViewModel> BuildDeIsoLayout(AppLocalizer? localizer = null)
     {
         var result = new List<KeyCapViewModel>(DeIsoLayout.Keys.Count);
 
@@ -89,7 +99,7 @@ public sealed partial class KeyCapViewModel : ObservableObject
             var y = key.Row * UnitSize + GapSize / 2.0;
             var width = widthUnits * UnitSize - GapSize;
             var height = key.RowSpan * UnitSize - GapSize;
-            result.Add(new KeyCapViewModel(key, x, y, width, height, isIsoEnter));
+            result.Add(new KeyCapViewModel(key, x, y, width, height, isIsoEnter, localizer));
         }
 
         return result;

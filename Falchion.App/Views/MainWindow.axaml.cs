@@ -55,6 +55,16 @@ public sealed partial class MainWindow : Window
         if (_vm is null)
             return;
 
+        if (_vm.IsPickingKey)
+        {
+            if (e.Key == Key.Escape)
+                _vm.CancelPickKeyCommand.Execute(null);
+            else
+                _vm.TryPickKeyFromInput(e.PhysicalKey, e.Key);
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.F5 && _vm.NotBusy)
         {
             _ = _vm.RefreshStatusAsync(silentIfError: false);

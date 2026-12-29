@@ -200,5 +200,7 @@ public sealed partial class MainViewModel
     public void NotifyDiagnosticsCopied() => ShowBanner(BannerKind.Success, L["Msg_DiagnosticsCopied"]);
     public void NotifyHexCopied() => ShowBanner(BannerKind.Info, L["Msg_HexCopied"]);
     public void NotifyReportExported() => ShowBanner(BannerKind.Success, L["Msg_ReportExported"]);
+    public void NotifyBackupExported() => ShowBanner(BannerKind.Success, L["Msg_BackupExported"]);
+    public void NotifyProfilesExported() => ShowBanner(BannerKind.Success, L.Format("Msg_ProfilesExported", Profiles.Count));
     public void NotifyClipboardError(string message) => ShowBanner(BannerKind.Warning, message);
 }

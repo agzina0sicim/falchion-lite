@@ -4,7 +4,8 @@
              xmlns:models="using:Falchion.App.Models"
              xmlns:conv="using:Falchion.App.Converters"
              x:Class="Falchion.App.Views.LightingView"
-             x:DataType="vm:MainViewModel">
+             x:DataType="vm:MainViewModel"
+             x:Name="Root">
   <ScrollViewer>
     <StackPanel Spacing="24">
       <!-- Minimal Header -->
@@ -44,8 +45,14 @@
                     <Ellipse Width="9" Height="9"
                              VerticalAlignment="Center"
                              Fill="{Binding SwatchHex, Converter={x:Static conv:HexColorToBrushConverter.Instance}}" />
-                    <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center"
-                               Text="{Binding Label}" />
+                    <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center">
+                      <TextBlock.Text>
+                        <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
+                          <Binding />
+                          <Binding Path="DataContext.L.Language" ElementName="Root" x:CompileBindings="False" />
+                        </MultiBinding>
+                      </TextBlock.Text>
+                    </TextBlock>
                   </StackPanel>
                 </Button>
               </DataTemplate>
@@ -61,7 +68,14 @@
           <StackPanel Spacing="20">
             <!-- Selected Effect Title -->
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding SelectedLightingPreset.Label}" />
+              <TextBlock FontSize="18" FontWeight="SemiBold">
+                <TextBlock.Text>
+                  <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
+                    <Binding Path="SelectedLightingPreset" />
+                    <Binding Path="L.Language" />
+                  </MultiBinding>
+                </TextBlock.Text>
+              </TextBlock>
               <TextBlock Grid.Column="1" Classes="subtle" VerticalAlignment="Center"
                          IsVisible="{Binding LightingIsOff}"
                          Text="{Binding L[Common_Off]}" />
@@ -129,7 +143,7 @@
                                 Classes="ghost"
                                 Width="16" Height="16" Padding="0"
                                 FontSize="10"
-                                ToolTip.Tip="Remove"
+                                ToolTip.Tip="×"
                                 Content="×" />
                       </StackPanel>
                     </DataTemplate>
@@ -213,7 +227,20 @@
               <TextBlock Classes="label" Text="{Binding L[Lighting_Speed]}" />
               <ComboBox HorizontalAlignment="Stretch"
                         ItemsSource="{Binding ReactiveSpeeds}"
-                        SelectedItem="{Binding SelectedReactiveSpeed}" />
+                        SelectedItem="{Binding SelectedReactiveSpeed}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="models:ChoiceOption`1">
+                    <TextBlock>
+                      <TextBlock.Text>
+                        <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
+                          <Binding />
+                          <Binding Path="DataContext.L.Language" ElementName="Root" x:CompileBindings="False" />
+                        </MultiBinding>
+                      </TextBlock.Text>
+                    </TextBlock>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
             </StackPanel>
 
             <StackPanel Spacing="8" Margin="0,4,0,0">

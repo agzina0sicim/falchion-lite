@@ -21,6 +21,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly AppSettingsStore? _settingsStore;
     private readonly TouchStateStore? _touchStateStore;
     private readonly ProfileStore? _profileStore;
+    private readonly BatteryHistoryStore? _batteryHistoryStore;
     private readonly IAutostartService _autostartService;
     private readonly IAppUpdateService _updateService;
     private readonly INotificationService _notificationService;
@@ -61,7 +62,8 @@ public sealed partial class MainViewModel : ObservableObject
             DefaultDiagnosticsEnvironment.Instance,
             crashLog,
             explicitSectionOverride,
-            dispatchToUi)
+            dispatchToUi,
+            BatteryHistoryStore.ForCurrentUser)
     {
     }
 
@@ -78,7 +80,8 @@ public sealed partial class MainViewModel : ObservableObject
         IDiagnosticsEnvironment? diagnosticsEnv = null,
         CrashLogService? crashLog = null,
         bool explicitSectionOverride = false,
-        Action<Action>? dispatchToUi = null)
+        Action<Action>? dispatchToUi = null,
+        Func<BatteryHistoryStore>? createBatteryHistoryStore = null)
     {
         _wiredTransport = wired;
         _wirelessTransport = wireless;
@@ -92,9 +95,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         L = new AppLocalizer();
 
-        Keys = new ObservableCollection<KeyCapViewModel>(KeyCapViewModel.BuildDeIsoLayout());
+        Keys = new ObservableCollection<KeyCapViewModel>(KeyCapViewModel.BuildDeIsoLayout(L));
         TouchZones = new ObservableCollection<TouchZoneViewModel>(
-            AppCatalogs.TouchZones.Select(def => new TouchZoneViewModel(def)));
+            AppCatalogs.TouchZones.Select(def => new TouchZoneViewModel(def, L)));
         LogEntries = new ObservableCollection<LogEntryViewModel>();
 
         LightingPresets = AppCatalogs.LightingPresets;
@@ -139,6 +142,12 @@ public sealed partial class MainViewModel : ObservableObject
             LoadProfilesFromStore();
         }
 
+        if (createBatteryHistoryStore is not null)
+        {
+            _batteryHistoryStore = createBatteryHistoryStore();
+            LoadBatteryHistory();
+        }
+
         SelectKey(Keys.FirstOrDefault(k => !k.IsProtected) ?? Keys[0]);
         SelectTouchZone(TouchZones[0]);
 
@@ -149,36 +158,7 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 var store = createSettingsStore();
                 var settings = store.Load();
-                TrayWarningEnabled = settings.TrayWarningEnabled;
-                PollIntervalSeconds = settings.PollIntervalSeconds;
-                LowBatteryThresholdPercent = settings.LowBatteryThresholdPercent;
-                MinimizeToTrayOnClose = settings.MinimizeToTrayOnClose;
-                AutoCheckUpdates = settings.AutoCheckUpdates;
-                FullBatteryNotificationEnabled = settings.FullBatteryNotificationEnabled;
-                UpdateNotificationEnabled = settings.UpdateNotificationEnabled;
-                CrashLogEnabled = settings.CrashLogEnabled;
-                L.Language = settings.Language;
-                LiveColorPreview = settings.LiveColorPreview;
-                SkippedUpdateVersion = settings.SkippedUpdateVersion;
-                RememberWindowState = settings.RememberWindowState;
-                WindowWidth = settings.WindowWidth;
-                WindowHeight = settings.WindowHeight;
-                WindowX = settings.WindowX;
-                WindowY = settings.WindowY;
-
-                LoadFavoriteColors(settings.FavoriteColors);
-
-                if (!explicitSectionOverride &&
-                    settings.RememberWindowState &&
-                    settings.LastSection is { } savedSection &&
-                    Enum.IsDefined((AppSection)savedSection))
-                {
-                    _currentSection = (AppSection)savedSection;
-                }
-
-                if (_crashLog is not null)
-                    _crashLog.IsEnabled = settings.CrashLogEnabled;
-
+                ApplySettingsObject(settings, explicitSectionOverride);
                 _settingsStore = store;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -194,6 +174,7 @@ public sealed partial class MainViewModel : ObservableObject
         SyncColorDerivedProperties();
         RefreshAutostartStatus();
         RefreshCrashLogSummary();
+        RefreshBatteryAnalytics();
         RefreshStatusInternal(silentIfError: true, announceConnectionChange: false);
         _hasCompletedInitialStatusPoll = true;
     }
@@ -217,15 +198,111 @@ public sealed partial class MainViewModel : ObservableObject
             return;
 
         L.Language = normalized;
+        NotifyLocalizedPropertiesChanged();
+        SaveSettings();
+    }
+
+    private void NotifyLocalizedPropertiesChanged()
+    {
         OnPropertyChanged(nameof(Language));
         OnPropertyChanged(nameof(IsGerman));
         OnPropertyChanged(nameof(IsEnglish));
         OnPropertyChanged(nameof(ResetAllConfirmText));
+        OnPropertyChanged(nameof(WriteHint));
+        OnPropertyChanged(nameof(ConnectionDetailText));
+        OnPropertyChanged(nameof(ChargingText));
+        OnPropertyChanged(nameof(BatteryStatusLine));
+        OnPropertyChanged(nameof(TrayTooltipText));
+        OnPropertyChanged(nameof(TrayBatteryMenuText));
+        OnPropertyChanged(nameof(UpdateBannerText));
+        OnPropertyChanged(nameof(PickKeyButtonText));
+
+        ConnectionLabel = !IsConnected
+            ? L["Conn_NotConnected"]
+            : IsWiredConnected ? L["Conn_Connected"] : L["Conn_WirelessReadOnly"];
+
+        if (!IsCheckingForUpdates && !IsDownloadingUpdate && !IsUpdateAvailable)
+            UpdateStatusText = L["Upd_NotChecked"];
+        else if (IsUpdateAvailable && _availableRelease is not null)
+            UpdateStatusText = L.Format("Upd_Available", _availableRelease.VersionDisplay);
+
         ConflictingProcessesText = HasConflictingProcesses
             ? string.Join(", ", _lastConflictingProcesses)
             : L["Info_ConflictsNone"];
-        SaveSettings();
+
+        foreach (var k in Keys)
+            k.NotifyLanguageChanged();
+        foreach (var z in TouchZones)
+            z.NotifyLanguageChanged();
+
+        var selectedProfileName = SelectedProfile?.Name;
+        var profileModels = Profiles.Select(p => p.Profile).ToArray();
+        Profiles.Clear();
+        foreach (var p in profileModels)
+            Profiles.Add(new ProfileItemViewModel(p, L));
+        SelectedProfile = selectedProfileName is not null
+            ? Profiles.FirstOrDefault(p => string.Equals(p.Name, selectedProfileName, StringComparison.OrdinalIgnoreCase))
+            : null;
+
+        RefreshAutostartStatus();
+        RefreshBatteryAnalytics();
+        TrayStateChanged?.Invoke();
     }
+
+    private void ApplySettingsObject(AppSettings settings, bool explicitSectionOverride)
+    {
+        TrayWarningEnabled = settings.TrayWarningEnabled;
+        PollIntervalSeconds = settings.PollIntervalSeconds;
+        LowBatteryThresholdPercent = settings.LowBatteryThresholdPercent;
+        MinimizeToTrayOnClose = settings.MinimizeToTrayOnClose;
+        AutoCheckUpdates = settings.AutoCheckUpdates;
+        FullBatteryNotificationEnabled = settings.FullBatteryNotificationEnabled;
+        UpdateNotificationEnabled = settings.UpdateNotificationEnabled;
+        CrashLogEnabled = settings.CrashLogEnabled;
+        L.Language = settings.Language;
+        LiveColorPreview = settings.LiveColorPreview;
+        SkippedUpdateVersion = settings.SkippedUpdateVersion;
+        RememberWindowState = settings.RememberWindowState;
+        WindowWidth = settings.WindowWidth;
+        WindowHeight = settings.WindowHeight;
+        WindowX = settings.WindowX;
+        WindowY = settings.WindowY;
+
+        LoadFavoriteColors(settings.FavoriteColors);
+
+        if (!explicitSectionOverride &&
+            settings.RememberWindowState &&
+            settings.LastSection is { } savedSection &&
+            Enum.IsDefined((AppSection)savedSection))
+        {
+            CurrentSection = (AppSection)savedSection;
+        }
+
+        if (_crashLog is not null)
+            _crashLog.IsEnabled = settings.CrashLogEnabled;
+    }
+
+    private AppSettings BuildCurrentSettings() => new()
+    {
+        TrayWarningEnabled = TrayWarningEnabled,
+        PollIntervalSeconds = PollIntervalSeconds,
+        LowBatteryThresholdPercent = LowBatteryThresholdPercent,
+        MinimizeToTrayOnClose = MinimizeToTrayOnClose,
+        AutoCheckUpdates = AutoCheckUpdates,
+        FullBatteryNotificationEnabled = FullBatteryNotificationEnabled,
+        UpdateNotificationEnabled = UpdateNotificationEnabled,
+        CrashLogEnabled = CrashLogEnabled,
+        Language = L.Language,
+        FavoriteColors = FavoriteColors.Select(c => c.Hex).ToList(),
+        LiveColorPreview = LiveColorPreview,
+        SkippedUpdateVersion = SkippedUpdateVersion,
+        RememberWindowState = RememberWindowState,
+        LastSection = RememberWindowState ? (int)CurrentSection : null,
+        WindowWidth = RememberWindowState ? WindowWidth : null,
+        WindowHeight = RememberWindowState ? WindowHeight : null,
+        WindowX = RememberWindowState ? WindowX : null,
+        WindowY = RememberWindowState ? WindowY : null
+    };
 
     // Collections & Catalogs
     public ObservableCollection<KeyCapViewModel> Keys { get; }
@@ -293,9 +370,17 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnCurrentSectionChanged(AppSection value)
     {
         if (value == AppSection.Power)
+        {
             RefreshAutostartStatus();
+            RefreshBatteryAnalytics();
+        }
         else if (value == AppSection.Log)
+        {
             RefreshEnvironmentDiagnostics();
+        }
+
+        if (value != AppSection.Keys && IsPickingKey)
+            IsPickingKey = false;
 
         if (!_loadingSettings && RememberWindowState)
             SaveSettings();
@@ -352,7 +437,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsDisconnected => !IsConnected;
     public bool CanWrite => IsWiredConnected && _wiredTransport.SupportsWrites && !IsBusy;
     public bool ShowWriteHint => !IsWiredConnected || !_wiredTransport.SupportsWrites;
-    public string WriteHint => !IsWiredConnected ? "Wired only" : "Read-only";
+    public string WriteHint => !IsWiredConnected ? L["Write_WiredOnly"] : L["Write_ReadOnly"];
 
     public string SleepSourceBadgeKey => IsWiredConnected ? "State_DeviceRead" : "State_SessionOnly";
 
@@ -360,9 +445,9 @@ public sealed partial class MainViewModel : ObservableObject
     private string _connectionLabel = "Not connected";
 
     public string ConnectionDetailText =>
-        IsWiredConnected ? "Wired (USB)" :
-        IsWirelessConnected ? "Wireless (read-only)" :
-        "Not connected";
+        IsWiredConnected ? L["Conn_Detail_Wired"] :
+        IsWirelessConnected ? L["Conn_Detail_Wireless"] :
+        L["Conn_NotConnected"];
 
     public string FirmwareVersion => Firmware.Version ?? "—";
 
@@ -417,9 +502,9 @@ public sealed partial class MainViewModel : ObservableObject
         ? "—"
         : ChargeFlag switch
         {
-            1 => "Charging",
-            0 => "On battery",
-            _ => "Unknown"
+            1 => L["Charge_Charging"],
+            0 => L["Charge_OnBattery"],
+            _ => L["Common_Unknown"]
         };
 
     public string BatteryHeroText => IsConnected ? $"{BatteryPercent}%" : "—";
@@ -427,17 +512,23 @@ public sealed partial class MainViewModel : ObservableObject
     public string BatterySummaryText => !IsConnected
         ? string.Empty
         : ChargeFlag == 1
-            ? $"{BatteryPercent}% · Charging"
+            ? $"{BatteryPercent}% · {L["Charge_Charging"]}"
             : $"{BatteryPercent}%";
 
     public string BatteryStatusLine => !IsConnected
-        ? "Not connected"
+        ? L["Conn_NotConnected"]
         : SleepTimerDecoded switch
         {
             "—" => ChargingText,
-            "Never" => $"{ChargingText} · Sleep: Never",
-            _ => $"{ChargingText} · Sleep: {SleepTimerDecoded}"
+            "Never" => $"{ChargingText} · {L["Sleep_Label"]}: {L["Common_Never"]}",
+            _ => $"{ChargingText} · {L["Sleep_Label"]}: {L.TranslateSleepShort(ParseSleepByte(SleepTimerRawHex))}"
         };
+
+    private static byte? ParseSleepByte(string rawHex) =>
+        rawHex.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
+        byte.TryParse(rawHex.AsSpan(2), System.Globalization.NumberStyles.HexNumber, null, out var b)
+            ? b
+            : null;
 
     public bool IsBatteryLow => IsConnected && BatteryPercent <= LowBatteryThresholdPercent && ChargeFlag != 1;
 
@@ -446,19 +537,52 @@ public sealed partial class MainViewModel : ObservableObject
         get
         {
             var baseText = !IsConnected
-                ? "Falchion Lite – Not connected"
+                ? $"Falchion Lite – {L["Conn_NotConnected"]}"
                 : IsWirelessConnected
                     ? $"Falchion Lite – {BatteryPercent}% (2.4 GHz)"
                     : $"Falchion Lite – {BatteryPercent}% ({ChargingText})";
-            return IsUpdateAvailable ? $"{baseText} · Update available" : baseText;
+            return IsUpdateAvailable ? $"{baseText} · {L["Tray_UpdateAvailable"]}" : baseText;
         }
     }
 
     public string TrayBatteryMenuText => !IsConnected
-        ? "Battery: —"
+        ? L.Format("Tray_Battery", "—")
         : ChargeFlag == 1
-            ? $"Battery: {BatteryPercent}% · Charging"
-            : $"Battery: {BatteryPercent}%";
+            ? L.Format("Tray_Battery", $"{BatteryPercent}% · {L["Charge_Charging"]}")
+            : L.Format("Tray_Battery", $"{BatteryPercent}%");
+
+    public IBrush TouchBarPreviewBrush
+    {
+        get
+        {
+            if (IsTouchLedBatteryMode)
+            {
+                if (!IsConnected)
+                    return new SolidColorBrush(Color.FromRgb(0x4B, 0x55, 0x63));
+                return IsBatteryLow
+                    ? new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44))
+                    : new SolidColorBrush(Color.FromRgb(0x34, 0xD3, 0x99));
+            }
+
+            return LightingIsOff
+                ? new SolidColorBrush(Color.FromRgb(0x2C, 0x31, 0x3C))
+                : PreviewBrush;
+        }
+    }
+
+    public double TouchBarPreviewHeight
+    {
+        get
+        {
+            if (IsTouchLedBatteryMode && IsConnected)
+                return Math.Max(14, Math.Round(186.0 * Math.Clamp(BatteryPercent, 0, 100) / 100.0));
+            return LightingIsOff ? 36 : 148;
+        }
+    }
+
+    public IBrush KeyboardStageBorderBrush => LightingIsOff
+        ? new SolidColorBrush(Color.FromArgb(0x20, 0xFF, 0xFF, 0xFF))
+        : new SolidColorBrush(Color.FromArgb(0x55, LightR, LightG, LightB));
 
     // Notification Banner
     [ObservableProperty]
@@ -513,9 +637,137 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool _isResetAllConfirmVisible;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PickKeyButtonText))]
+    private bool _isPickingKey;
+
     public bool CanEditSelectedKey => SelectedKey is { IsProtected: false };
     public bool HasModifiedKeys => ModifiedKeysCount > 0;
     public string ResetAllConfirmText => L.Format("Keys_ResetAllConfirm", ModifiedKeysCount);
+    public string PickKeyButtonText => IsPickingKey ? L["Keys_PickingKey"] : L["Keys_PickKey"];
+
+    [RelayCommand]
+    private void TogglePickKey() => IsPickingKey = !IsPickingKey;
+
+    [RelayCommand]
+    private void CancelPickKey() => IsPickingKey = false;
+
+    public bool TryPickKeyFromInput(Avalonia.Input.PhysicalKey physicalKey, Avalonia.Input.Key logicalKey)
+    {
+        if (!IsPickingKey)
+            return false;
+
+        if (logicalKey == Avalonia.Input.Key.Escape && physicalKey != Avalonia.Input.PhysicalKey.Escape)
+        {
+            IsPickingKey = false;
+            return true;
+        }
+
+        var label = MapPhysicalKeyToDeIsoLabel(physicalKey) ?? MapLogicalKeyToDeIsoLabel(logicalKey);
+        IsPickingKey = false;
+
+        if (label is not null && Keys.FirstOrDefault(k => string.Equals(k.Label, label, StringComparison.OrdinalIgnoreCase)) is { } match)
+        {
+            SelectKey(match);
+            return true;
+        }
+
+        ShowBanner(BannerKind.Info, L["Keys_PickNotMapped"]);
+        return true;
+    }
+
+    private static string? MapPhysicalKeyToDeIsoLabel(Avalonia.Input.PhysicalKey key) => key switch
+    {
+        Avalonia.Input.PhysicalKey.Escape => "Esc",
+        Avalonia.Input.PhysicalKey.Digit1 => "1",
+        Avalonia.Input.PhysicalKey.Digit2 => "2",
+        Avalonia.Input.PhysicalKey.Digit3 => "3",
+        Avalonia.Input.PhysicalKey.Digit4 => "4",
+        Avalonia.Input.PhysicalKey.Digit5 => "5",
+        Avalonia.Input.PhysicalKey.Digit6 => "6",
+        Avalonia.Input.PhysicalKey.Digit7 => "7",
+        Avalonia.Input.PhysicalKey.Digit8 => "8",
+        Avalonia.Input.PhysicalKey.Digit9 => "9",
+        Avalonia.Input.PhysicalKey.Digit0 => "0",
+        Avalonia.Input.PhysicalKey.Minus => "ß",
+        Avalonia.Input.PhysicalKey.Equal => "´",
+        Avalonia.Input.PhysicalKey.Backspace => "Backspace",
+        Avalonia.Input.PhysicalKey.Insert => "Ins",
+        Avalonia.Input.PhysicalKey.Tab => "Tab",
+        Avalonia.Input.PhysicalKey.Q => "Q",
+        Avalonia.Input.PhysicalKey.W => "W",
+        Avalonia.Input.PhysicalKey.E => "E",
+        Avalonia.Input.PhysicalKey.R => "R",
+        Avalonia.Input.PhysicalKey.T => "T",
+        Avalonia.Input.PhysicalKey.Y => "Z",
+        Avalonia.Input.PhysicalKey.U => "U",
+        Avalonia.Input.PhysicalKey.I => "I",
+        Avalonia.Input.PhysicalKey.O => "O",
+        Avalonia.Input.PhysicalKey.P => "P",
+        Avalonia.Input.PhysicalKey.BracketLeft => "Ü",
+        Avalonia.Input.PhysicalKey.BracketRight => "+",
+        Avalonia.Input.PhysicalKey.Enter => "Enter",
+        Avalonia.Input.PhysicalKey.Delete => "Del",
+        Avalonia.Input.PhysicalKey.CapsLock => "Caps Lock",
+        Avalonia.Input.PhysicalKey.A => "A",
+        Avalonia.Input.PhysicalKey.S => "S",
+        Avalonia.Input.PhysicalKey.D => "D",
+        Avalonia.Input.PhysicalKey.F => "F",
+        Avalonia.Input.PhysicalKey.G => "G",
+        Avalonia.Input.PhysicalKey.H => "H",
+        Avalonia.Input.PhysicalKey.J => "J",
+        Avalonia.Input.PhysicalKey.K => "K",
+        Avalonia.Input.PhysicalKey.L => "L",
+        Avalonia.Input.PhysicalKey.Semicolon => "Ö",
+        Avalonia.Input.PhysicalKey.Quote => "Ä",
+        Avalonia.Input.PhysicalKey.Backslash => "#",
+        Avalonia.Input.PhysicalKey.PageUp => "PgUp",
+        Avalonia.Input.PhysicalKey.ShiftLeft => "Shift L",
+        Avalonia.Input.PhysicalKey.IntlBackslash => "<>|",
+        Avalonia.Input.PhysicalKey.Z => "Y",
+        Avalonia.Input.PhysicalKey.X => "X",
+        Avalonia.Input.PhysicalKey.C => "C",
+        Avalonia.Input.PhysicalKey.V => "V",
+        Avalonia.Input.PhysicalKey.B => "B",
+        Avalonia.Input.PhysicalKey.N => "N",
+        Avalonia.Input.PhysicalKey.M => "M",
+        Avalonia.Input.PhysicalKey.Comma => ",",
+        Avalonia.Input.PhysicalKey.Period => ".",
+        Avalonia.Input.PhysicalKey.Slash => "-",
+        Avalonia.Input.PhysicalKey.ShiftRight => "Shift R",
+        Avalonia.Input.PhysicalKey.ArrowUp => "↑",
+        Avalonia.Input.PhysicalKey.PageDown => "PgDn",
+        Avalonia.Input.PhysicalKey.ControlLeft => "Ctrl L",
+        Avalonia.Input.PhysicalKey.MetaLeft => "Win",
+        Avalonia.Input.PhysicalKey.AltLeft => "Alt",
+        Avalonia.Input.PhysicalKey.Space => "Space",
+        Avalonia.Input.PhysicalKey.AltRight => "AltGr",
+        Avalonia.Input.PhysicalKey.ControlRight => "Ctrl R",
+        Avalonia.Input.PhysicalKey.ArrowLeft => "←",
+        Avalonia.Input.PhysicalKey.ArrowDown => "↓",
+        Avalonia.Input.PhysicalKey.ArrowRight => "→",
+        _ => null
+    };
+
+    private static string? MapLogicalKeyToDeIsoLabel(Avalonia.Input.Key key) => key switch
+    {
+        Avalonia.Input.Key.Escape => "Esc",
+        Avalonia.Input.Key.Back => "Backspace",
+        Avalonia.Input.Key.Tab => "Tab",
+        Avalonia.Input.Key.Return => "Enter",
+        Avalonia.Input.Key.Space => "Space",
+        Avalonia.Input.Key.Insert => "Ins",
+        Avalonia.Input.Key.Delete => "Del",
+        Avalonia.Input.Key.PageUp => "PgUp",
+        Avalonia.Input.Key.PageDown => "PgDn",
+        Avalonia.Input.Key.Left => "←",
+        Avalonia.Input.Key.Right => "→",
+        Avalonia.Input.Key.Up => "↑",
+        Avalonia.Input.Key.Down => "↓",
+        >= Avalonia.Input.Key.A and <= Avalonia.Input.Key.Z => key.ToString(),
+        >= Avalonia.Input.Key.D0 and <= Avalonia.Input.Key.D9 => key.ToString()[1..],
+        _ => null
+    };
 
     partial void OnTargetSearchTextChanged(string value)
     {
@@ -861,7 +1113,24 @@ public sealed partial class MainViewModel : ObservableObject
     {
         PreviewColorHex = $"#{r:X2}{g:X2}{b:X2}";
         PreviewBrush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        NotifyPreviewVisualsChanged();
     }
+
+    private void NotifyPreviewVisualsChanged()
+    {
+        OnPropertyChanged(nameof(TouchBarPreviewBrush));
+        OnPropertyChanged(nameof(TouchBarPreviewHeight));
+        OnPropertyChanged(nameof(KeyboardStageBorderBrush));
+    }
+
+    partial void OnLightingIsOffChanged(bool value)
+    {
+        NotifyPreviewVisualsChanged();
+        if (IsConnected)
+            RecordBatterySampleIfNeeded((byte)BatteryPercent, ChargeFlag);
+    }
+
+    partial void OnSelectedTouchLedModeChanged(ChoiceOption<TouchLedMode> value) => NotifyPreviewVisualsChanged();
 
     private void LoadFavoriteColors(IEnumerable<string>? hexColors)
     {
@@ -1151,25 +1420,25 @@ public sealed partial class MainViewModel : ObservableObject
         switch (status.State)
         {
             case AutostartState.DisabledInTaskManager:
-                AutostartHintText = "Disabled in Windows Task Manager. Enabling restores the entry.";
+                AutostartHintText = L["Auto_DisabledInTm"];
                 IsAutostartWarning = true;
                 break;
             case AutostartState.StalePath:
                 AutostartHintText = status.RegisteredExecutablePath is { } path
-                    ? $"Outdated path detected: {path}"
-                    : "Outdated autostart path detected.";
+                    ? L.Format("Auto_StalePathWith", path)
+                    : L["Auto_StalePath"];
                 IsAutostartWarning = true;
                 break;
             case AutostartState.MissingTrayArgument:
-                AutostartHintText = "Autostart entry does not start minimized (--tray missing).";
+                AutostartHintText = L["Auto_MissingTray"];
                 IsAutostartWarning = true;
                 break;
             case AutostartState.UnsupportedHost:
-                AutostartHintText = status.ErrorMessage ?? "Autostart is disabled in a development/test process.";
+                AutostartHintText = L.IsGerman ? L["Auto_Unsupported"] : (status.ErrorMessage ?? L["Auto_Unsupported"]);
                 IsAutostartWarning = false;
                 break;
             case AutostartState.Unavailable:
-                AutostartHintText = status.ErrorMessage ?? "Autostart is currently unavailable.";
+                AutostartHintText = L.IsGerman ? L["Auto_Unavailable"] : (status.ErrorMessage ?? L["Auto_Unavailable"]);
                 IsAutostartWarning = true;
                 break;
             default:
@@ -1212,27 +1481,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         try
         {
-            _settingsStore?.Save(new AppSettings
-            {
-                TrayWarningEnabled = TrayWarningEnabled,
-                PollIntervalSeconds = PollIntervalSeconds,
-                LowBatteryThresholdPercent = LowBatteryThresholdPercent,
-                MinimizeToTrayOnClose = MinimizeToTrayOnClose,
-                AutoCheckUpdates = AutoCheckUpdates,
-                FullBatteryNotificationEnabled = FullBatteryNotificationEnabled,
-                UpdateNotificationEnabled = UpdateNotificationEnabled,
-                CrashLogEnabled = CrashLogEnabled,
-                Language = L.Language,
-                FavoriteColors = FavoriteColors.Select(c => c.Hex).ToList(),
-                LiveColorPreview = LiveColorPreview,
-                SkippedUpdateVersion = SkippedUpdateVersion,
-                RememberWindowState = RememberWindowState,
-                LastSection = RememberWindowState ? (int)CurrentSection : null,
-                WindowWidth = RememberWindowState ? WindowWidth : null,
-                WindowHeight = RememberWindowState ? WindowHeight : null,
-                WindowX = RememberWindowState ? WindowX : null,
-                WindowY = RememberWindowState ? WindowY : null
-            });
+            _settingsStore?.Save(BuildCurrentSettings());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -1382,7 +1631,7 @@ public sealed partial class MainViewModel : ObservableObject
         IsConnected = true;
         IsWiredConnected = snapshot.Wired;
         IsWirelessConnected = !snapshot.Wired;
-        ConnectionLabel = snapshot.Wired ? "Connected" : "Wireless · Read-only";
+        ConnectionLabel = snapshot.Wired ? L["Conn_Connected"] : L["Conn_WirelessReadOnly"];
         DevicePidText = $"0B05:{(snapshot.Wired ? FalchionDevice.Wired : FalchionDevice.Wireless):X4}";
         TransportDetailText = snapshot.TransportName;
         StatusError = snapshot.Error;
@@ -1393,6 +1642,8 @@ public sealed partial class MainViewModel : ObservableObject
         Firmware = snapshot.Wired ? snapshot.Firmware : default;
         ApplyBatteryInfo(snapshot.Wired ? snapshot.Battery : snapshot.Battery with { SleepTimerRaw = null });
         LastUpdatedText = DateTime.Now.ToString("HH:mm:ss");
+        RecordBatterySampleIfNeeded(snapshot.Battery.Percent, snapshot.Battery.ChargeFlag);
+        NotifyPreviewVisualsChanged();
         EvaluateLowBatteryAlert();
         EvaluateFullBatteryAlert();
         TrayStateChanged?.Invoke();
@@ -1454,12 +1705,13 @@ public sealed partial class MainViewModel : ObservableObject
         SleepTimerRawHex = "—";
         DevicePidText = "—";
         TransportDetailText = "Not connected";
-        ConnectionLabel = "Not connected";
+        ConnectionLabel = L["Conn_NotConnected"];
         StatusError = error;
         LastUpdatedText = DateTime.Now.ToString("HH:mm:ss");
         LowBatteryBannerVisible = false;
         _lowBatteryWarnedForCurrentDip = false;
         _fullBatteryNotified = false;
+        NotifyPreviewVisualsChanged();
     }
 
     private void ApplyBatteryInfo(BatteryInfo bat)
@@ -1499,7 +1751,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (BatteryPercent <= LowBatteryThresholdPercent && !_lowBatteryWarnedForCurrentDip)
         {
             _lowBatteryWarnedForCurrentDip = true;
-            LowBatteryBannerText = $"Low battery ({BatteryPercent}%)";
+            LowBatteryBannerText = L.Format("Bat_Low", BatteryPercent);
             LowBatteryBannerVisible = true;
             _notificationService.ShowNotification(
                 AppIdentity.DisplayName,
@@ -1525,7 +1777,7 @@ public sealed partial class MainViewModel : ObservableObject
             _fullBatteryNotified = true;
             _notificationService.ShowNotification(
                 AppIdentity.DisplayName,
-                "Battery fully charged (100%).",
+                L["Bat_Full"],
                 NotificationKind.Info);
         }
     }

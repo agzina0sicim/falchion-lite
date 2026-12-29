@@ -69,13 +69,18 @@ internal sealed class ProfileStore(string directory)
         if (data.Profiles is null)
             throw new JsonException("Missing profiles list.");
 
-        if (data.Profiles.Count > MaxProfiles)
+        return ValidateProfiles(data.Profiles);
+    }
+
+    public static List<DeviceProfile> ValidateProfiles(IReadOnlyList<DeviceProfile> rawProfiles)
+    {
+        if (rawProfiles.Count > MaxProfiles)
             throw new JsonException("Too many profiles.");
 
-        var result = new List<DeviceProfile>(data.Profiles.Count);
+        var result = new List<DeviceProfile>(rawProfiles.Count);
         var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var profile in data.Profiles)
+        foreach (var profile in rawProfiles)
         {
             if (profile is null)
                 throw new JsonException("Null profile entry.");

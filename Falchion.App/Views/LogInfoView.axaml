@@ -159,6 +159,12 @@
           <Button Classes="secondary"
                   Content="{Binding L[Info_OpenDataFolder]}"
                   Command="{Binding OpenDataFolderCommand}" />
+          <Button Classes="secondary"
+                  Content="{Binding L[Info_BackupExport]}"
+                  Click="OnExportBackupClick" />
+          <Button Classes="secondary"
+                  Content="{Binding L[Info_BackupImport]}"
+                  Click="OnImportBackupClick" />
         </StackPanel>
       </StackPanel>
 
@@ -323,8 +329,7 @@
                                  Text="{Binding CommitSummary}" />
                     </Grid>
 
-                    <Button Classes="hex-btn" Click="OnCopySentHexClick"
-                            ToolTip.Tip="Click to copy TX hex frame">
+                    <Button Classes="hex-btn" Click="OnCopySentHexClick">
                       <TextBlock Classes="mono" FontSize="10.5" Foreground="{StaticResource TextSubtleBrush}"
                                  TextWrapping="Wrap">
                         <Run Text="TX  " />
@@ -333,8 +338,7 @@
                     </Button>
 
                     <Button Classes="hex-btn" Click="OnCopyResponseHexClick"
-                            IsVisible="{Binding HasResponseHex}"
-                            ToolTip.Tip="Click to copy RX hex frame">
+                            IsVisible="{Binding HasResponseHex}">
                       <TextBlock Classes="mono" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"
                                  TextWrapping="Wrap">
                         <Run Text="RX  " />
@@ -343,8 +347,7 @@
                     </Button>
 
                     <Button Classes="hex-btn" Click="OnCopyCommitHexClick"
-                            IsVisible="{Binding HasCommitResponseHex}"
-                            ToolTip.Tip="Click to copy Commit RX hex frame">
+                            IsVisible="{Binding HasCommitResponseHex}">
                       <TextBlock Classes="mono" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"
                                  TextWrapping="Wrap">
                         <Run Text="CRX " />
