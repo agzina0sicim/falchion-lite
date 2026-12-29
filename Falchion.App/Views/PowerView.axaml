@@ -1,0 +1,179 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Falchion.App.ViewModels"
+             xmlns:models="using:Falchion.App.Models"
+             x:Class="Falchion.App.Views.PowerView"
+             x:DataType="vm:MainViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="22" Margin="0,0,8,0">
+      <!-- Minimal Header -->
+      <TextBlock Classes="page-title" Text="Power" />
+
+      <!-- Calm Battery Overview (no KPI box grid) -->
+      <StackPanel Spacing="10">
+        <TextBlock FontSize="40" FontWeight="SemiBold"
+                   Foreground="{StaticResource TextPrimaryBrush}"
+                   Classes.bat-low="{Binding IsBatteryLow}"
+                   Text="{Binding BatteryHeroText}" />
+        <ProgressBar Minimum="0" Maximum="100" Value="{Binding BatteryPercent}"
+                     Height="5" CornerRadius="3"
+                     MaxWidth="420" HorizontalAlignment="Left"
+                     Classes.bat-low-bar="{Binding IsBatteryLow}" />
+        <TextBlock Classes="muted" Text="{Binding BatteryStatusLine}" />
+      </StackPanel>
+
+      <Border Classes="divider" />
+
+      <!-- Device Power Settings inside ONE clean surface (no 3 heavy cards) -->
+      <StackPanel Spacing="10">
+        <TextBlock Classes="label" Text="Device" />
+        <Border Background="{StaticResource BgSurfaceBrush}"
+                CornerRadius="12"
+                Padding="20,4">
+          <StackPanel>
+            <!-- Row 1: Sleep-Timer -->
+            <Grid ColumnDefinitions="*,176,Auto" ColumnSpacing="14" Margin="0,10">
+              <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="Sleep Timer" />
+              <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                        ItemsSource="{Binding SleepTimers}"
+                        SelectedItem="{Binding SelectedSleepTimer}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="models:ChoiceOption`1">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center"
+                      Content="Apply"
+                      Command="{Binding ApplySleepTimerCommand}" />
+            </Grid>
+
+            <Border Classes="divider" />
+
+            <!-- Row 2: Battery Warning LED -->
+            <Grid ColumnDefinitions="*,176,Auto" ColumnSpacing="14" Margin="0,10">
+              <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="Battery Warning" />
+              <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                        ItemsSource="{Binding BatteryWarnings}"
+                        SelectedItem="{Binding SelectedBatteryWarning}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="models:ChoiceOption`1">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center"
+                      Content="Apply"
+                      Command="{Binding ApplyBatteryWarningCommand}" />
+            </Grid>
+
+            <Border Classes="divider" />
+
+            <!-- Row 3: Power Save Mode -->
+            <Grid ColumnDefinitions="*,176,Auto" ColumnSpacing="14" Margin="0,10">
+              <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="Power Save Mode" />
+              <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                        ItemsSource="{Binding PowerSaveActions}"
+                        SelectedItem="{Binding SelectedPowerSaveAction}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="models:ChoiceOption`1">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center"
+                      Content="Apply"
+                      Command="{Binding ApplyPowerSaveActionCommand}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Classes="subtle"
+                   IsVisible="{Binding ShowWriteHint}" TextWrapping="Wrap"
+                   Text="{Binding WriteHint}" />
+      </StackPanel>
+
+      <Border Classes="divider" />
+
+      <!-- Plain Tray Settings -->
+      <StackPanel Spacing="12">
+        <TextBlock Classes="label" Text="System Tray" />
+
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="Low battery alert" />
+          <ToggleSwitch Grid.Column="1" OnContent="On" OffContent="Off"
+                        IsChecked="{Binding TrayWarningEnabled}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,220,44" ColumnSpacing="14"
+              IsEnabled="{Binding TrayWarningEnabled}">
+          <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
+                     VerticalAlignment="Center" Text="Poll interval" />
+          <Slider Grid.Column="1" Minimum="30" Maximum="60" TickFrequency="5" IsSnapToTickEnabled="True"
+                  VerticalAlignment="Center"
+                  Value="{Binding PollIntervalSeconds}" />
+          <TextBlock Grid.Column="2" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"
+                     Foreground="{StaticResource TextSecondaryBrush}">
+            <Run Text="{Binding PollIntervalSeconds}" />
+            <Run Text=" s" />
+          </TextBlock>
+        </Grid>
+
+        <Grid ColumnDefinitions="*,220,44" ColumnSpacing="14"
+              IsEnabled="{Binding TrayWarningEnabled}">
+          <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
+                     VerticalAlignment="Center" Text="Warning threshold" />
+          <Slider Grid.Column="1" Minimum="5" Maximum="50" TickFrequency="5" IsSnapToTickEnabled="True"
+                  VerticalAlignment="Center"
+                  Value="{Binding LowBatteryThresholdPercent}" />
+          <TextBlock Grid.Column="2" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"
+                     Foreground="{StaticResource TextSecondaryBrush}">
+            <Run Text="{Binding LowBatteryThresholdPercent}" />
+            <Run Text="%" />
+          </TextBlock>
+        </Grid>
+
+        <Border Classes="divider" Margin="0,2" />
+
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="Keep running in system tray on close" />
+          <ToggleSwitch Grid.Column="1" OnContent="On" OffContent="Off"
+                        IsChecked="{Binding MinimizeToTrayOnClose}" />
+        </Grid>
+
+        <StackPanel Spacing="6">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="Start with Windows" />
+            <ToggleSwitch Grid.Column="1" OnContent="On" OffContent="Off"
+                          IsChecked="{Binding StartWithWindows}" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"
+                IsVisible="{Binding HasAutostartHint}">
+            <TextBlock Classes="subtle"
+                       Classes.autostart-warn="{Binding IsAutostartWarning}"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap"
+                       Text="{Binding AutostartHintText}" />
+            <Button Grid.Column="1" Classes="secondary" Padding="10,5" FontSize="12"
+                    IsVisible="{Binding CanRepairAutostart}"
+                    Content="Update path"
+                    Command="{Binding RepairAutostartCommand}" />
+          </Grid>
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.bat-low">
+      <Setter Property="Foreground" Value="#F87171" />
+    </Style>
+    <Style Selector="ProgressBar.bat-low-bar">
+      <Setter Property="Foreground" Value="#EF4444" />
+    </Style>
+    <Style Selector="TextBlock.autostart-warn">
+      <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+    </Style>
+  </UserControl.Styles>
+</UserControl>

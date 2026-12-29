@@ -1,0 +1,210 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Falchion.App.ViewModels"
+        xmlns:models="using:Falchion.App.Models"
+        x:Class="Falchion.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Falchion Lite"
+        Width="1320" Height="800"
+        MinWidth="1020" MinHeight="660"
+        WindowStartupLocation="CenterScreen">
+  <Grid>
+    <!-- Main Shell: Slim Sidebar + Clean Content Area -->
+    <Grid ColumnDefinitions="212,*">
+      <!-- Left Navigation Sidebar -->
+      <Border Background="{StaticResource BgSidebarBrush}"
+              BorderBrush="{StaticResource DividerBrush}"
+              BorderThickness="0,0,1,0"
+              Padding="12,20">
+        <Grid RowDefinitions="Auto,*" RowSpacing="28">
+          <!-- Brand -->
+          <StackPanel Orientation="Horizontal" Spacing="10" Margin="8,0,0,0">
+            <Image x:Name="BrandIcon" Width="26" Height="26" />
+            <TextBlock FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Text="Falchion Lite" />
+          </StackPanel>
+
+          <!-- Navigation -->
+          <StackPanel Grid.Row="1" Spacing="2">
+            <Button Classes="nav" Classes.active="{Binding IsKeysSection}"
+                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Keys}">
+              <StackPanel Orientation="Horizontal" Spacing="11">
+                <Path Classes="icon" Width="16" Height="16" Data="{StaticResource IconKeyboard}" />
+                <TextBlock VerticalAlignment="Center" Text="Keys" />
+              </StackPanel>
+            </Button>
+
+            <Button Classes="nav" Classes.active="{Binding IsTouchSection}"
+                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Touch}">
+              <StackPanel Orientation="Horizontal" Spacing="11">
+                <Path Classes="icon" Width="16" Height="16" Data="{StaticResource IconTouch}" />
+                <TextBlock VerticalAlignment="Center" Text="Touch Bar" />
+              </StackPanel>
+            </Button>
+
+            <Button Classes="nav" Classes.active="{Binding IsLightingSection}"
+                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Lighting}">
+              <StackPanel Orientation="Horizontal" Spacing="11">
+                <Path Classes="icon" Width="16" Height="16" Data="{StaticResource IconSun}" />
+                <TextBlock VerticalAlignment="Center" Text="Lighting" />
+              </StackPanel>
+            </Button>
+
+            <Button Classes="nav" Classes.active="{Binding IsPowerSection}"
+                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Power}">
+              <StackPanel Orientation="Horizontal" Spacing="11">
+                <Path Classes="icon" Width="16" Height="16" Data="{StaticResource IconBattery}" />
+                <TextBlock VerticalAlignment="Center" Text="Power" />
+              </StackPanel>
+            </Button>
+
+            <Button Classes="nav" Classes.active="{Binding IsLogSection}"
+                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Log}">
+              <StackPanel Orientation="Horizontal" Spacing="11">
+                <Path Classes="icon" Width="16" Height="16" Data="{StaticResource IconInfo}" />
+                <TextBlock VerticalAlignment="Center" Text="Info" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Right Side: Minimal Top Bar + Feedback Banners + Active View -->
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,Auto,*">
+        <!-- Single-line Calm Top Bar -->
+        <Border Background="{StaticResource BgBaseBrush}"
+                BorderBrush="{StaticResource DividerBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="28,0"
+                Height="54">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <!-- Left: Status dot + short connection state -->
+            <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+              <Ellipse Classes="status-dot"
+                       Classes.wired="{Binding IsWiredConnected}"
+                       Classes.wireless="{Binding IsWirelessConnected}"
+                       Width="7" Height="7" VerticalAlignment="Center" />
+              <TextBlock FontSize="12.5"
+                         Foreground="{StaticResource TextSecondaryBrush}"
+                         VerticalAlignment="Center"
+                         Text="{Binding ConnectionLabel}" />
+            </StackPanel>
+
+            <!-- Right: Battery + Slim Refresh Icon Button -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+              <TextBlock FontSize="12.5"
+                         Classes.bat-low-text="{Binding IsBatteryLow}"
+                         Foreground="{StaticResource TextSecondaryBrush}"
+                         VerticalAlignment="Center"
+                         IsVisible="{Binding IsConnected}"
+                         Text="{Binding BatterySummaryText}" />
+
+              <Button Classes="icon-btn"
+                      ToolTip.Tip="Refresh"
+                      Command="{Binding RefreshStatusCommand}">
+                <Path Classes="icon" Width="14" Height="14" Data="{StaticResource IconRefresh}" />
+              </Button>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- Low Battery Alert Bar (only when low) -->
+        <Border Grid.Row="1"
+                IsVisible="{Binding LowBatteryBannerVisible}"
+                Background="#1AEF4444"
+                BorderBrush="#33EF4444"
+                BorderThickness="0,0,0,1"
+                Padding="28,8">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock FontSize="12.5" Foreground="#FCA5A5" VerticalAlignment="Center"
+                       Text="{Binding LowBatteryBannerText}" />
+            <Button Grid.Column="1" Classes="icon-btn" Width="24" Height="24" Padding="5"
+                    Command="{Binding DismissLowBatteryBannerCommand}">
+              <Path Classes="icon" Width="11" Height="11" Data="{StaticResource IconClose}" />
+            </Button>
+          </Grid>
+        </Border>
+
+        <!-- Short Feedback Banner (only on actions/errors) -->
+        <Border Grid.Row="2"
+                IsVisible="{Binding IsBannerVisible}"
+                Classes="banner-info"
+                Classes.banner-success="{Binding IsBannerSuccess}"
+                Classes.banner-warning="{Binding IsBannerWarning}"
+                Classes.banner-danger="{Binding IsBannerDanger}"
+                Padding="28,8">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock FontSize="12.5" VerticalAlignment="Center" TextWrapping="Wrap"
+                       Foreground="{StaticResource TextPrimaryBrush}"
+                       Text="{Binding BannerMessage}" />
+            <Button Grid.Column="1" Classes="icon-btn" Width="24" Height="24" Padding="5"
+                    Command="{Binding DismissBannerCommand}">
+              <Path Classes="icon" Width="11" Height="11" Data="{StaticResource IconClose}" />
+            </Button>
+          </Grid>
+        </Border>
+
+        <!-- Update Available Banner (only when a newer GitHub release is found) -->
+        <Border Grid.Row="3"
+                IsVisible="{Binding UpdateBannerVisible}"
+                Background="#122127"
+                BorderBrush="#1E3C46"
+                BorderThickness="0,0,0,1"
+                Padding="28,8">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+            <TextBlock FontSize="12.5" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"
+                       Text="{Binding UpdateBannerText}" />
+            <Button Grid.Column="1" Classes="secondary" Padding="10,4" FontSize="12"
+                    Content="View"
+                    Command="{Binding ShowUpdateSectionCommand}" />
+            <Button Grid.Column="2" Classes="icon-btn" Width="24" Height="24" Padding="5"
+                    Command="{Binding DismissUpdateBannerCommand}">
+              <Path Classes="icon" Width="11" Height="11" Data="{StaticResource IconClose}" />
+            </Button>
+          </Grid>
+        </Border>
+
+        <!-- Active View Host (lazy instantiation: only active tab lives in visual tree) -->
+        <Border Grid.Row="4" Padding="28,24">
+          <ContentControl x:Name="TabHost" />
+        </Border>
+      </Grid>
+    </Grid>
+  </Grid>
+
+  <Window.Styles>
+    <Style Selector="Ellipse.status-dot">
+      <Setter Property="Fill" Value="{StaticResource TextSubtleBrush}" />
+    </Style>
+    <Style Selector="Ellipse.status-dot.wired">
+      <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
+    </Style>
+    <Style Selector="Ellipse.status-dot.wireless">
+      <Setter Property="Fill" Value="{StaticResource WarningBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.bat-low-text">
+      <Setter Property="Foreground" Value="#F87171" />
+    </Style>
+
+    <Style Selector="Border.banner-info">
+      <Setter Property="Background" Value="#14181F" />
+      <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.banner-success">
+      <Setter Property="Background" Value="#12211C" />
+      <Setter Property="BorderBrush" Value="#1E3D31" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.banner-warning">
+      <Setter Property="Background" Value="#211B11" />
+      <Setter Property="BorderBrush" Value="#3E3018" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.banner-danger">
+      <Setter Property="Background" Value="#231416" />
+      <Setter Property="BorderBrush" Value="#462226" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+  </Window.Styles>
+</Window>

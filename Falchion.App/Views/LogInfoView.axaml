@@ -1,0 +1,188 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Falchion.App.ViewModels"
+             x:Class="Falchion.App.Views.LogInfoView"
+             x:DataType="vm:MainViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="28">
+      <!-- Minimal Header -->
+      <TextBlock Classes="page-title" Text="Info" />
+
+      <!-- Minimal Key-Value Overview -->
+      <StackPanel>
+        <Grid ColumnDefinitions="180,*" Margin="0,12">
+          <TextBlock Classes="muted" Text="Model" />
+          <TextBlock Grid.Column="1" FontSize="13.5" Text="ROG Falchion (DE-ISO)" />
+        </Grid>
+        <Border Classes="divider" />
+
+        <Grid ColumnDefinitions="180,*" Margin="0,12">
+          <TextBlock Classes="muted" Text="Connection" />
+          <TextBlock Grid.Column="1" FontSize="13.5" Text="{Binding ConnectionDetailText}" />
+        </Grid>
+        <Border Classes="divider" />
+
+        <Grid ColumnDefinitions="180,*" Margin="0,12">
+          <TextBlock Classes="muted" Text="Firmware" />
+          <TextBlock Grid.Column="1" FontSize="13.5" Text="{Binding FirmwareVersion}" />
+        </Grid>
+        <Border Classes="divider" />
+
+        <Grid ColumnDefinitions="180,*" Margin="0,12">
+          <TextBlock Classes="muted" Text="Battery" />
+          <TextBlock Grid.Column="1" FontSize="13.5" Text="{Binding BatteryHeroText}" />
+        </Grid>
+        <Border Classes="divider" />
+
+        <Grid ColumnDefinitions="180,*" Margin="0,12">
+          <TextBlock Classes="muted" Text="Version" />
+          <TextBlock Grid.Column="1" Classes="mono" FontSize="13" Text="{Binding AppVersionText}" />
+        </Grid>
+      </StackPanel>
+
+      <Border Classes="divider" />
+
+      <!-- GitHub Releases Auto-Updater -->
+      <StackPanel Spacing="12">
+        <TextBlock Classes="label" Text="Updates" />
+
+        <TextBlock FontSize="13"
+                   Foreground="{StaticResource TextSecondaryBrush}"
+                   Classes.update-available="{Binding IsUpdateAvailable}"
+                   Classes.update-error="{Binding IsUpdateStatusError}"
+                   TextWrapping="Wrap"
+                   Text="{Binding UpdateStatusText}" />
+
+        <ProgressBar Minimum="0" Maximum="100"
+                     Value="{Binding UpdateDownloadProgress}"
+                     IsVisible="{Binding IsDownloadingUpdate}"
+                     Height="5" CornerRadius="3"
+                     MaxWidth="420" HorizontalAlignment="Left" />
+
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Button Classes="secondary"
+                  Content="Check for Updates"
+                  Command="{Binding CheckForUpdatesCommand}" />
+          <Button Classes="primary"
+                  IsVisible="{Binding IsUpdateAvailable}"
+                  Content="Install Update"
+                  Command="{Binding InstallUpdateCommand}" />
+          <Button Classes="secondary"
+                  IsVisible="{Binding IsDownloadingUpdate}"
+                  Content="Cancel"
+                  Command="{Binding CancelUpdateDownloadCommand}" />
+          <Button Classes="ghost"
+                  Content="Open Release"
+                  Command="{Binding OpenUpdateReleasePageCommand}" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,4,0,0">
+          <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
+                     VerticalAlignment="Center"
+                     Text="Automatically check for updates on startup" />
+          <ToggleSwitch Grid.Column="1" OnContent="On" OffContent="Off"
+                        IsChecked="{Binding AutoCheckUpdates}" />
+        </Grid>
+      </StackPanel>
+
+      <Border Classes="divider" />
+
+      <!-- Collapsed Protocol & Diagnostics -->
+      <Expander IsExpanded="False">
+        <Expander.Header>
+          <TextBlock FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextMutedBrush}"
+                     Text="Protocol &amp; Diagnostics" />
+        </Expander.Header>
+
+        <StackPanel Spacing="20" Margin="0,6,0,0">
+          <!-- Read-only Interface Diagnostics -->
+          <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+            <TextBlock Classes="subtle" Text="VID:PID" />
+            <TextBlock Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
+                       Text="{Binding DevicePidText}" />
+
+            <TextBlock Grid.Row="1" Classes="subtle" Text="Interface / Usage" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
+                       Text="MI_01 / 0xFF00" />
+
+            <TextBlock Grid.Row="2" Classes="subtle" Text="Report Size" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
+                       Text="65 / 65 Bytes" />
+
+            <TextBlock Grid.Row="3" Classes="subtle" Text="Transport" />
+            <TextBlock Grid.Row="3" Grid.Column="1" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                       Text="{Binding TransportDetailText}" />
+
+            <TextBlock Grid.Row="4" Classes="subtle" Text="Sleep Raw Value" />
+            <TextBlock Grid.Row="4" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
+                       Text="{Binding SleepTimerRawHex}" />
+
+            <TextBlock Grid.Row="5" Classes="subtle" Text="Last Updated" />
+            <TextBlock Grid.Row="5" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
+                       Text="{Binding LastUpdatedText}" />
+          </Grid>
+
+          <Border Classes="divider" />
+
+          <!-- Command Log (only visible inside collapsed expander) -->
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="label" VerticalAlignment="Center">
+                <Run Text="Command Log (" />
+                <Run Text="{Binding LogCount}" />
+                <Run Text=")" />
+              </TextBlock>
+              <Button Grid.Column="1" Classes="ghost" Padding="10,4" FontSize="12"
+                      Content="Clear"
+                      Command="{Binding ClearLogCommand}" />
+            </Grid>
+
+            <TextBlock Classes="subtle"
+                       IsVisible="{Binding !HasLogEntries}"
+                       Text="No entries" />
+
+            <ItemsControl ItemsSource="{Binding LogEntries}" IsVisible="{Binding HasLogEntries}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:LogEntryViewModel">
+                  <StackPanel Margin="0,0,0,8">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                      <TextBlock Classes="mono" FontSize="11" Foreground="{StaticResource TextSubtleBrush}"
+                                 Text="{Binding Timestamp}" />
+                      <TextBlock Grid.Column="1" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}"
+                                 Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" FontSize="11" Foreground="{StaticResource SuccessBrush}"
+                                 Classes.err-text="{Binding !IsSuccess}"
+                                 Text="{Binding EchoSummary}" />
+                      <TextBlock Grid.Column="3" FontSize="11" Foreground="{StaticResource TextMutedBrush}"
+                                 Text="{Binding CommitSummary}" />
+                    </Grid>
+                    <TextBlock Classes="mono" FontSize="10.5" Foreground="{StaticResource TextSubtleBrush}"
+                               Margin="0,3,0,0" TextWrapping="Wrap"
+                               Text="{Binding HexPayloadGrouped}" />
+                    <TextBlock FontSize="11" Foreground="{StaticResource DangerBrush}"
+                               Margin="0,2,0,0"
+                               IsVisible="{Binding HasError}" Text="{Binding Error}" />
+                    <Border Classes="divider" Margin="0,8,0,0" Opacity="0.6" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+      </Expander>
+    </StackPanel>
+  </ScrollViewer>
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.err-text">
+      <Setter Property="Foreground" Value="#F87171" />
+    </Style>
+    <Style Selector="TextBlock.update-available">
+      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="TextBlock.update-error">
+      <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+    </Style>
+  </UserControl.Styles>
+</UserControl>

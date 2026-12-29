@@ -1,0 +1,10 @@
+.local/
+.vs/
+**/bin/
+**/obj/
+artifacts/
+TestResults/
+*.user
+*.pcap
+*.pcapng
+captures/

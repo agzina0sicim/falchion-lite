@@ -1,0 +1,192 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Falchion.App.ViewModels"
+             xmlns:models="using:Falchion.App.Models"
+             xmlns:conv="using:Falchion.App.Converters"
+             x:Class="Falchion.App.Views.LightingView"
+             x:DataType="vm:MainViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="24">
+      <!-- Minimal Header -->
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <TextBlock Classes="page-title" Text="Lighting" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="ghost" VerticalAlignment="Center"
+                Content="Turn Off"
+                Command="{Binding TurnOffLightingCommand}" />
+      </Grid>
+
+      <!-- Two-Column Layout: Calm Effect List + Hairline-Separated Controls -->
+      <Grid ColumnDefinitions="*,340" ColumnSpacing="0">
+        <!-- 10 Effects as Airy 2-Column Grid -->
+        <StackPanel Margin="0,0,32,0" Spacing="12">
+          <TextBlock Classes="label" Text="Effect" />
+
+          <ItemsControl ItemsSource="{Binding LightingPresets}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="2" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:LightingPresetInfo">
+                <Button Click="OnPresetClick"
+                        Loaded="OnPresetLoaded"
+                        Classes="preset-item"
+                        Margin="0,0,10,8"
+                        Padding="14,13"
+                        CornerRadius="8"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left">
+                  <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Ellipse Width="9" Height="9"
+                             VerticalAlignment="Center"
+                             Fill="{Binding SwatchHex, Converter={x:Static conv:HexColorToBrushConverter.Instance}}" />
+                    <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center"
+                               Text="{Binding Label}" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Right Controls Panel (separated by single vertical hairline) -->
+        <Border Grid.Column="1"
+                BorderBrush="{StaticResource DividerBrush}"
+                BorderThickness="1,0,0,0"
+                Padding="28,0,0,0">
+          <StackPanel Spacing="22">
+            <!-- Selected Effect Title -->
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding SelectedLightingPreset.Label}" />
+              <TextBlock Grid.Column="1" Classes="subtle" VerticalAlignment="Center"
+                         IsVisible="{Binding LightingIsOff}"
+                         Text="Off" />
+            </Grid>
+
+            <!-- Sleek Light Preview Strip -->
+            <StackPanel Spacing="8" IsVisible="{Binding SelectedPresetSupportsColor}">
+              <Border Height="6" CornerRadius="3" Background="{Binding PreviewBrush}" />
+            </StackPanel>
+
+            <!-- Color Section (Static / Reactive) -->
+            <StackPanel Spacing="14" IsVisible="{Binding SelectedPresetSupportsColor}">
+              <TextBlock Classes="label" Text="Color" />
+
+              <!-- Compact Swatch Circles -->
+              <ItemsControl ItemsSource="{Binding ColorSwatches}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="models:ColorSwatch">
+                    <Button Click="OnSwatchClick"
+                            Width="24" Height="24" Padding="0" Margin="0,0,9,6"
+                            CornerRadius="12"
+                            BorderThickness="1"
+                            BorderBrush="#33FFFFFF"
+                            ToolTip.Tip="{Binding Name}"
+                            Background="{Binding Hex, Converter={x:Static conv:HexColorToBrushConverter.Instance}}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <!-- RGB Sliders -->
+              <Grid ColumnDefinitions="18,*,34" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="10">
+                <TextBlock VerticalAlignment="Center" Classes="subtle" Text="R" />
+                <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding LightR}" />
+                <TextBlock Grid.Column="2" Classes="subtle" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding LightR}" />
+
+                <TextBlock Grid.Row="1" VerticalAlignment="Center" Classes="subtle" Text="G" />
+                <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding LightG}" />
+                <TextBlock Grid.Row="1" Grid.Column="2" Classes="subtle" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding LightG}" />
+
+                <TextBlock Grid.Row="2" VerticalAlignment="Center" Classes="subtle" Text="B" />
+                <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding LightB}" />
+                <TextBlock Grid.Row="2" Grid.Column="2" Classes="subtle" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding LightB}" />
+              </Grid>
+
+              <Grid ColumnDefinitions="108,*" ColumnSpacing="10">
+                <TextBox Watermark="#2EC4D6" FontSize="12" Text="{Binding HexColorInput}" />
+                <TextBlock Grid.Column="1" Classes="subtle" Foreground="{StaticResource DangerBrush}"
+                           VerticalAlignment="Center" Text="{Binding HexColorError}" />
+              </Grid>
+            </StackPanel>
+
+            <!-- Brightness (Static / Reactive) -->
+            <StackPanel Spacing="10" IsVisible="{Binding SelectedPresetSupportsBrightness}">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="label" Text="Brightness" />
+                <TextBlock Grid.Column="1" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}">
+                  <Run Text="{Binding BrightnessPercent}" />
+                  <Run Text="%" />
+                </TextBlock>
+              </Grid>
+              <Slider Minimum="0" Maximum="100" Value="{Binding BrightnessPercent}" />
+              <Border Classes="segmented">
+                <ItemsControl ItemsSource="{Binding QuickBrightnessSteps}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="5" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:Int32">
+                      <Button Click="OnBrightnessQuickClick"
+                              Loaded="OnBrightnessQuickLoaded"
+                              Classes="seg-btn"
+                              Padding="0,5"
+                              FontSize="11.5">
+                        <TextBlock>
+                          <Run Text="{Binding}" />
+                          <Run Text="%" />
+                        </TextBlock>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Border>
+            </StackPanel>
+
+            <!-- Speed (Reactive only) -->
+            <StackPanel Spacing="8" IsVisible="{Binding SelectedPresetSupportsSpeed}">
+              <TextBlock Classes="label" Text="Speed" />
+              <ComboBox HorizontalAlignment="Stretch"
+                        ItemsSource="{Binding ReactiveSpeeds}"
+                        SelectedItem="{Binding SelectedReactiveSpeed}" />
+            </StackPanel>
+
+            <StackPanel Spacing="8" Margin="0,4,0,0">
+              <Button Classes="primary" HorizontalAlignment="Stretch"
+                      Content="Apply"
+                      Command="{Binding ApplyLightingCommand}" />
+              <TextBlock Classes="subtle"
+                         IsVisible="{Binding ShowWriteHint}" TextWrapping="Wrap"
+                         Text="{Binding WriteHint}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+
+  <UserControl.Styles>
+    <Style Selector="Button.preset-item">
+      <Setter Property="Background" Value="{StaticResource BgSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.preset-item:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BgElevatedBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.preset-item.active /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#16282E" />
+      <Setter Property="BorderBrush" Value="#2A7A85" />
+      <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    </Style>
+  </UserControl.Styles>
+</UserControl>

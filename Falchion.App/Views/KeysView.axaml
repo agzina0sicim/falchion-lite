@@ -1,0 +1,147 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Falchion.App.ViewModels"
+             xmlns:models="using:Falchion.App.Models"
+             x:Class="Falchion.App.Views.KeysView"
+             x:DataType="vm:MainViewModel">
+  <Grid RowDefinitions="Auto,*" RowSpacing="24">
+    <!-- Minimal Section Header -->
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <TextBlock Classes="page-title" Text="Keys" />
+      <TextBlock Grid.Column="1" FontSize="12.5" VerticalAlignment="Center"
+                 Foreground="{StaticResource AccentBrush}"
+                 IsVisible="{Binding HasModifiedKeys}">
+        <Run Text="{Binding ModifiedKeysCount}" />
+        <Run Text=" modified" />
+      </TextBlock>
+    </Grid>
+
+    <!-- Main Split: Calm Keyboard Stage + Hairline-Separated Inspector -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,280" ColumnSpacing="0">
+      <!-- Keyboard Stage (flattened: single calm surface) -->
+      <StackPanel Spacing="18" VerticalAlignment="Center" Margin="0,0,28,0">
+        <Border Background="{StaticResource BgSurfaceBrush}"
+                CornerRadius="14"
+                Padding="28,32">
+          <Viewbox Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+              <!-- Subtle side touch indicator -->
+              <Border Width="6" Height="186" CornerRadius="3"
+                      Background="#1E2EC4D6"
+                      VerticalAlignment="Center">
+                <Border Width="6" Height="108" CornerRadius="3"
+                        Background="{StaticResource AccentBrush}"
+                        Opacity="0.6"
+                        VerticalAlignment="Center" />
+              </Border>
+              <!-- 69-key proportional DE-ISO canvas -->
+              <Canvas x:Name="KeyboardCanvas" Width="832" Height="260" />
+            </StackPanel>
+          </Viewbox>
+        </Border>
+
+        <!-- Discreet Inline Legend -->
+        <StackPanel Orientation="Horizontal" Spacing="20" HorizontalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Border Width="8" Height="8" CornerRadius="2" Background="#1D2027" BorderBrush="#2C313C" BorderThickness="1" VerticalAlignment="Center" />
+            <TextBlock Classes="subtle" Text="Default" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Border Width="8" Height="8" CornerRadius="2" Background="#132A30" BorderBrush="#2EC4D6" BorderThickness="1" VerticalAlignment="Center" />
+            <TextBlock Classes="subtle" Text="Remapped" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Border Width="8" Height="8" CornerRadius="2" Background="#2B1A1D" BorderBrush="#9F3F48" BorderThickness="1" VerticalAlignment="Center" />
+            <TextBlock Classes="subtle" Text="Disabled" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Path Classes="icon" Width="10" Height="10" Stroke="{StaticResource TextSubtleBrush}" Data="{StaticResource IconLock}" VerticalAlignment="Center" />
+            <TextBlock Classes="subtle" Text="Protected" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+
+      <!-- Right Inspector (no outer box, separated by single hairline) -->
+      <Border Grid.Column="1"
+              BorderBrush="{StaticResource DividerBrush}"
+              BorderThickness="1,0,0,0"
+              Padding="24,2,0,0">
+        <ScrollViewer>
+          <StackPanel Spacing="20">
+            <!-- Selected Key Title & Current State -->
+            <StackPanel Spacing="4">
+              <TextBlock FontSize="26" FontWeight="SemiBold" Text="{Binding SelectedKey.Label}" />
+              <TextBlock Classes="muted" Text="{Binding SelectedKey.TargetLabel}" />
+            </StackPanel>
+
+            <!-- Protected Key Notice (Fn) -->
+            <StackPanel Orientation="Horizontal" Spacing="8"
+                        IsVisible="{Binding SelectedKey.IsProtected}">
+              <Path Classes="icon" Width="13" Height="13" Stroke="{StaticResource TextMutedBrush}"
+                    Data="{StaticResource IconLock}" VerticalAlignment="Center" />
+              <TextBlock Classes="muted" VerticalAlignment="Center" Text="Protected" />
+            </StackPanel>
+
+            <!-- Editable Target Controls -->
+            <StackPanel Spacing="12" IsVisible="{Binding CanEditSelectedKey}">
+              <TextBlock Classes="label" Text="Target Action" />
+              <ComboBox HorizontalAlignment="Stretch"
+                        ItemsSource="{Binding VerifiedTargets}"
+                        SelectedItem="{Binding SelectedKeyTarget}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="models:ChoiceOption`1">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+
+              <Button Classes="primary" HorizontalAlignment="Stretch"
+                      Margin="0,4,0,0"
+                      Content="Apply"
+                      Command="{Binding ApplySelectedKeyCommand}" />
+
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Button Classes="secondary" HorizontalAlignment="Stretch"
+                        Content="Reset"
+                        Command="{Binding ResetSelectedKeyCommand}" />
+                <Button Grid.Column="1" Classes="danger" HorizontalAlignment="Stretch"
+                        Content="Disable"
+                        Command="{Binding DisableSelectedKeyCommand}" />
+              </Grid>
+
+              <TextBlock Classes="subtle" TextWrapping="Wrap"
+                         IsVisible="{Binding ShowWriteHint}"
+                         Text="{Binding WriteHint}" />
+            </StackPanel>
+
+            <Border Classes="divider" />
+
+            <!-- Collapsed Technical Details -->
+            <Expander IsExpanded="False">
+              <Expander.Header>
+                <TextBlock FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextMutedBrush}" Text="Details" />
+              </Expander.Header>
+              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8" Margin="0,4,0,0">
+                <TextBlock Classes="subtle" Text="Firmware Code" />
+                <TextBlock Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
+                           Text="{Binding SelectedKey.FirmwareCodeHex}" />
+
+                <TextBlock Grid.Row="1" Classes="subtle" Text="HID Usage" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
+                           Text="{Binding SelectedKey.HidUsageHex}" />
+
+                <TextBlock Grid.Row="2" Classes="subtle" Text="Aura Address" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
+                           Text="{Binding SelectedKey.AuraCodeHex}" />
+
+                <TextBlock Grid.Row="3" Classes="subtle" Text="Fn Function" />
+                <TextBlock Grid.Row="3" Grid.Column="1" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
+                           Text="{Binding SelectedKey.FnFunction, TargetNullValue=—}" />
+              </Grid>
+            </Expander>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

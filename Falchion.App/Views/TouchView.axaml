@@ -1,0 +1,166 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Falchion.App.ViewModels"
+             xmlns:models="using:Falchion.App.Models"
+             xmlns:conv="using:Falchion.App.Converters"
+             x:Class="Falchion.App.Views.TouchView"
+             x:DataType="vm:MainViewModel">
+  <Grid RowDefinitions="Auto,*" RowSpacing="24">
+    <!-- Minimal Header -->
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <TextBlock Classes="page-title" Text="Touch Bar" />
+      <TextBlock Grid.Column="1" FontSize="12.5" VerticalAlignment="Center"
+                 Foreground="{StaticResource AccentBrush}"
+                 IsVisible="{Binding HasModifiedTouch}">
+        <Run Text="{Binding ModifiedTouchCount}" />
+        <Run Text=" modified" />
+      </TextBlock>
+    </Grid>
+
+    <!-- Two-Column Layout: Graphic Touch Bar + 5 Flat Rows | Hairline-Separated Controls -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,300" ColumnSpacing="0">
+      <!-- Left: Slim Graphic Bar + 5 Clean Rows -->
+      <Grid RowDefinitions="Auto,Auto" RowSpacing="12" VerticalAlignment="Top" Margin="0,4,36,0">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="28">
+          <!-- Minimalist vertical touch strip graphic -->
+          <Border Width="8" Height="312" CornerRadius="4"
+                  Background="{StaticResource BgSurfaceBrush}"
+                  VerticalAlignment="Center">
+            <Border Width="8" Height="168" CornerRadius="4"
+                    Background="{StaticResource AccentBrush}"
+                    Opacity="0.65"
+                    VerticalAlignment="Center"
+                    Classes.battery="{Binding IsTouchLedBatteryMode}" />
+          </Border>
+
+          <!-- 5 Flat Zone Rows -->
+          <ItemsControl Grid.Column="1" ItemsSource="{Binding TouchZones}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:TouchZoneViewModel">
+                <StackPanel>
+                  <Button Click="OnZoneButtonClick"
+                          Classes="zone-row"
+                          Padding="14,16"
+                          CornerRadius="8"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Stretch"
+                          Classes.selected="{Binding IsSelected}"
+                          Classes.modified="{Binding IsModified}"
+                          Classes.disabled-zone="{Binding IsDisabled}">
+                    <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14">
+                      <Path Classes="icon" Width="15" Height="15"
+                            VerticalAlignment="Center"
+                            Data="{Binding IconKey, Converter={x:Static conv:ResourceGeometryConverter.Instance}}" />
+
+                      <TextBlock Grid.Column="1" FontSize="13.5" FontWeight="Medium"
+                                 VerticalAlignment="Center" Text="{Binding Label}" />
+
+                      <TextBlock Grid.Column="2" FontSize="12.5"
+                                 VerticalAlignment="Center"
+                                 Foreground="{StaticResource TextMutedBrush}"
+                                 Classes.val-modified="{Binding IsModified}"
+                                 Classes.val-disabled="{Binding IsDisabled}"
+                                 Text="{Binding TargetLabel}" />
+                    </Grid>
+                  </Button>
+                  <Border Classes="divider" Margin="14,0" Opacity="0.65" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+
+        <TextBlock Grid.Row="1" Classes="subtle" Margin="36,0,0,0" TextWrapping="Wrap"
+                   Text="Last binding confirmed in this app (cannot be read back from device)." />
+      </Grid>
+
+      <!-- Right Controls: Zone Assignment + Compact LED Segmented Control -->
+      <Border Grid.Column="1"
+              BorderBrush="{StaticResource DividerBrush}"
+              BorderThickness="1,0,0,0"
+              Padding="28,2,0,0">
+        <StackPanel Spacing="24">
+          <!-- Selected Zone Editor -->
+          <StackPanel Spacing="14">
+            <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding SelectedTouchZone.Label}" />
+
+            <StackPanel Spacing="8">
+              <TextBlock Classes="label" Text="Action" />
+              <ComboBox HorizontalAlignment="Stretch"
+                        ItemsSource="{Binding VerifiedTargets}"
+                        SelectedItem="{Binding SelectedTouchTarget}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="models:ChoiceOption`1">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+
+            <StackPanel Spacing="8">
+              <Button Classes="primary" HorizontalAlignment="Stretch"
+                      Content="Apply"
+                      Command="{Binding ApplySelectedTouchZoneCommand}" />
+              <Button Classes="secondary" HorizontalAlignment="Stretch"
+                      Content="Reset"
+                      Command="{Binding ResetSelectedTouchZoneCommand}" />
+            </StackPanel>
+          </StackPanel>
+
+          <Border Classes="divider" />
+
+          <!-- Compact Touch-LED Mode Segmented Control -->
+          <StackPanel Spacing="10">
+            <TextBlock Classes="label" Text="Bar Lighting" />
+            <Border Classes="segmented">
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
+                <Button Click="OnBatteryLedModeClick"
+                        Classes="seg-btn"
+                        Classes.active="{Binding IsTouchLedBatteryMode}"
+                        IsEnabled="{Binding CanWrite}"
+                        Content="Battery Level" />
+                <Button Grid.Column="1"
+                        Click="OnSyncLedModeClick"
+                        Classes="seg-btn"
+                        Classes.active="{Binding IsTouchLedSyncMode}"
+                        IsEnabled="{Binding CanWrite}"
+                        Content="Synced" />
+              </Grid>
+            </Border>
+          </StackPanel>
+
+          <TextBlock Classes="subtle" TextWrapping="Wrap"
+                     IsVisible="{Binding ShowWriteHint}"
+                     Text="{Binding WriteHint}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+
+  <UserControl.Styles>
+    <Style Selector="Button.zone-row">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.zone-row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BgSurfaceBrush}" />
+    </Style>
+    <Style Selector="Button.zone-row.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#171C22" />
+    </Style>
+    <Style Selector="Button.zone-row.selected Path.icon">
+      <Setter Property="Stroke" Value="{StaticResource AccentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.val-modified">
+      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.val-disabled">
+      <Setter Property="Foreground" Value="#E87979" />
+    </Style>
+    <Style Selector="Border.battery">
+      <Setter Property="Background" Value="{StaticResource SuccessBrush}" />
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+  </UserControl.Styles>
+</UserControl>
