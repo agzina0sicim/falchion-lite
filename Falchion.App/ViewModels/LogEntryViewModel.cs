@@ -50,6 +50,58 @@ public sealed class LogEntryViewModel
         HasTiming = !string.IsNullOrEmpty(TimingSummary);
     }
 
+    private LogEntryViewModel(
+        string timestamp,
+        string commandName,
+        string description,
+        string statusSummary,
+        string detailSummary,
+        string rawTxHex,
+        string? rawRxHex,
+        long? elapsedMs,
+        bool isSuccess,
+        string? error)
+    {
+        Timestamp = timestamp;
+        CommandName = commandName;
+        Description = description;
+        RawSentHex = rawTxHex;
+        HexPayloadGrouped = AppCatalogs.FormatHexGrouped(rawTxHex);
+        RawResponseHex = rawRxHex ?? string.Empty;
+        ResponseHexGrouped = AppCatalogs.FormatHexGrouped(RawResponseHex);
+        HasResponseHex = !string.IsNullOrEmpty(ResponseHexGrouped);
+        RawCommitResponseHex = string.Empty;
+        CommitResponseHexGrouped = string.Empty;
+        HasCommitResponseHex = false;
+        IsBlocked = false;
+        IsSuccess = isSuccess;
+        HasError = !string.IsNullOrEmpty(error);
+        Error = error ?? string.Empty;
+        EchoSummary = statusSummary;
+        CommitSummary = detailSummary;
+        EchoElapsedMs = elapsedMs;
+        CommitElapsedMs = null;
+        TimingSummary = elapsedMs.HasValue ? $"{elapsedMs.Value} ms" : string.Empty;
+        HasTiming = !string.IsNullOrEmpty(TimingSummary);
+    }
+
+    public static LogEntryViewModel ForDiagnostic(
+        string commandName,
+        string description,
+        string statusSummary,
+        string detailSummary,
+        string rawTxHex,
+        string? rawRxHex,
+        long? elapsedMs,
+        bool isSuccess,
+        string? error = null,
+        DateTimeOffset? timestampUtc = null)
+    {
+        var ts = (timestampUtc ?? DateTimeOffset.UtcNow).ToLocalTime().ToString("HH:mm:ss");
+        return new LogEntryViewModel(
+            ts, commandName, description, statusSummary, detailSummary, rawTxHex, rawRxHex, elapsedMs, isSuccess, error);
+    }
+
     public string Timestamp { get; }
     public string CommandName { get; }
     public string Description { get; }

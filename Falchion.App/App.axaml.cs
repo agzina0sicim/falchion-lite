@@ -424,6 +424,7 @@ public sealed partial class App : Application
         {
             _mainViewModel.TrayStateChanged -= OnTrayStateChanged;
             _mainViewModel.CancelPendingUpdateOperations();
+            _mainViewModel.DisposeGamingMode();
         }
 
         _platformHost?.Dispose();

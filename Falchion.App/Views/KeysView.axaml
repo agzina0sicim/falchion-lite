@@ -193,6 +193,53 @@
                            Text="{Binding SelectedKey.FnFunction, TargetNullValue=—}" />
               </Grid>
             </Expander>
+
+            <Border Classes="divider" />
+
+            <!-- Discreet Host-Side Gaming Mode -->
+            <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Classes="label" Text="{Binding L[Gaming_Title]}" />
+                  <TextBlock Classes="subtle"
+                             Classes.gaming-active="{Binding IsGamingModeHookActive}"
+                             Text="{Binding GamingModeStatusText}" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1"
+                              OnContent="{Binding L[Common_On]}"
+                              OffContent="{Binding L[Common_Off]}"
+                              IsChecked="{Binding GamingModeEnabled}" />
+              </Grid>
+
+              <TextBlock Classes="subtle"
+                         Foreground="#F87171"
+                         TextWrapping="Wrap"
+                         IsVisible="{Binding HasGamingModeError}"
+                         Text="{Binding GamingModeErrorText}" />
+
+              <Expander IsExpanded="False">
+                <Expander.Header>
+                  <TextBlock FontSize="12" FontWeight="Medium" Foreground="{StaticResource TextMutedBrush}"
+                             Text="{Binding L[Gaming_Options]}" />
+                </Expander.Header>
+                <StackPanel Spacing="6" Margin="0,4,0,0">
+                  <CheckBox FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                            Content="{Binding L[Gaming_BlockWin]}"
+                            IsChecked="{Binding GamingModeBlockWin}" />
+                  <CheckBox FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                            Content="{Binding L[Gaming_BlockAltTab]}"
+                            IsChecked="{Binding GamingModeBlockAltTab}" />
+                  <CheckBox FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                            Content="{Binding L[Gaming_BlockAltF4]}"
+                            IsChecked="{Binding GamingModeBlockAltF4}" />
+                  <CheckBox FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                            Content="{Binding L[Gaming_FullscreenOnly]}"
+                            IsChecked="{Binding GamingModeFullscreenOnly}" />
+                  <TextBlock Classes="subtle" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0"
+                             Text="{Binding L[Gaming_Note]}" />
+                </StackPanel>
+              </Expander>
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </Border>
@@ -203,6 +250,9 @@
     <Style Selector="Button.picking /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="#16282E" />
       <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.gaming-active">
       <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
     </Style>
   </UserControl.Styles>

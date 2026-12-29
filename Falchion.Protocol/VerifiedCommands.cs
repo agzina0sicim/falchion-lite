@@ -56,9 +56,70 @@ public enum LightingEffectPreset : byte
     Raindrop = 0x09
 }
 
+public enum LightingColorMode : byte
+{
+    SingleOrPattern = 0x00,
+    Random = 0x01,
+    Double = 0x10
+}
+
+public enum LightingDirection : byte
+{
+    Right = 0x00,
+    UpLeft = 0x01,
+    Down = 0x02,
+    UpRight = 0x03,
+    Left = 0x04,
+    DownRight = 0x05,
+    Up = 0x06,
+    DownLeft = 0x07,
+    Center = 0x08,
+    None = 0xFF
+}
+
+public enum LightingWidth : byte
+{
+    Low = 0x00,
+    Normal = 0x01,
+    High = 0x02,
+    None = 0xFF
+}
+
+public enum QuicksandSpeed : byte
+{
+    Fast = 0x0C,
+    Normal = 0x0F,
+    Slow = 0x14
+}
+
+public enum StarryNightSpeed : byte
+{
+    Fast = 0x0A,
+    Normal = 0x0F,
+    Slow = 0x19
+}
+
+public enum RaindropSpeed : byte
+{
+    Fast = 0x0E,
+    Normal = 0x14,
+    Slow = 0x1B
+}
+
+public enum LightingSpeedLevel
+{
+    Slow,
+    Normal,
+    Fast
+}
+
+public readonly record struct GradientStop(byte PositionPercent, byte R, byte G, byte B);
+
+public readonly record struct DirectLedColor(byte AuraAddress, byte R, byte G, byte B);
+
 /// <summary>
 /// Offline builders for strictly capture-verified wired (0B05:193C) 65-byte Windows HID reports
-/// (leading 0x00 prefix followed by 64 payload bytes). Not wired into any HID transport.
+/// (leading 0x00 prefix followed by 64 payload bytes).
 /// </summary>
 public static partial class VerifiedCommands
 {
@@ -83,6 +144,22 @@ public static partial class VerifiedCommands
     public const byte TargetMediaVolumeDown = 0xBC;
     public const byte TargetZoom = 0xC7;
     public const byte TargetDefault = 0xFF;
+
+    public const int DirectLedCount = 144;
+    public const int DirectLedsPerPacket = 15;
+    public const int DirectLedPacketCount = 10;
+
+    /// <summary>Exact 7 default gradient stops captured from Rainbow/Ripple (09b, 14c, 14k2).</summary>
+    public static IReadOnlyList<GradientStop> DefaultRainbowStops { get; } = Array.AsReadOnly<GradientStop>(
+    [
+        new(14, 0xF5, 0x00, 0xFF),
+        new(29, 0x00, 0x06, 0xFF),
+        new(43, 0x00, 0xFA, 0xFF),
+        new(57, 0x01, 0xFF, 0x00),
+        new(72, 0xFF, 0xF6, 0x00),
+        new(86, 0xFF, 0x78, 0x07),
+        new(100, 0xFF, 0x00, 0x0D)
+    ]);
 
     private static readonly byte[] PaletteRainbowPayload =
     [
@@ -113,22 +190,84 @@ public static partial class VerifiedCommands
         .Concat([TouchSwipeUp, TouchSwipeDown, TouchTapTop, TouchTapMiddle, TouchTapBottom])
         .ToFrozenSet();
 
-    /// <summary>Target codes directly verified in captures 01–01f, 03, 03b, 11_touch_all.</summary>
-    public static IReadOnlySet<byte> KnownTargetCodes { get; } = new HashSet<byte>
+    /// <summary>
+    /// All 105 target codes directly capture-verified with exact echo (01–01f, 03, 03b, 11, 13a–13i).
+    /// Note: Comma (0x35), Dot (0x36), Alt (0x3C), AltGr (0x3E), RWin, PrintScr, Pause, and 0x9F remain unverified as targets.
+    /// </summary>
+    public static IReadOnlyDictionary<byte, string> VerifiedKeyTargetLabels { get; } = new Dictionary<byte, string>
     {
-        TargetDisabled,
-        KeyA,
-        KeyC,
-        KeyB,
-        TargetMediaNext,
-        TargetMediaPrev,
-        TargetMediaStop,
-        TargetMediaPlayPause,
-        TargetMediaVolumeUp,
-        TargetMediaVolumeDown,
-        TargetZoom,
-        TargetDefault
-    }.ToFrozenSet();
+        // Special / Media / Zoom
+        [TargetDisabled] = "Disable",
+        [TargetDefault] = "Default",
+        [TargetMediaNext] = "Next Track",
+        [TargetMediaPrev] = "Previous Track",
+        [TargetMediaStop] = "Stop",
+        [TargetMediaPlayPause] = "Play / Pause",
+        [TargetMediaVolumeUp] = "Volume Up",
+        [TargetMediaVolumeDown] = "Volume Down",
+        [TargetZoom] = "Zoom",
+
+        // Digits (13a, 13a2, 13b)
+        [0x02] = "1", [0x03] = "2", [0x04] = "3", [0x05] = "4", [0x06] = "5",
+        [0x07] = "6", [0x08] = "7", [0x09] = "8", [0x0A] = "9", [0x0B] = "0",
+
+        // DE-ISO umlauts & punctuation (13b, 13b2)
+        [0x0C] = "ß", [0x0D] = "´", [0x1B] = "Ü", [0x1C] = "+",
+        [0x28] = "Ö", [0x29] = "Ä", [0x2A] = "#", [0x2D] = "<>|", [0x37] = "-",
+
+        // Letters A–Z (01–01f, 13a, 13a2)
+        [0x11] = "Q", [0x12] = "W", [0x13] = "E", [0x14] = "R", [0x15] = "T",
+        [0x16] = "Z", [0x17] = "U", [0x18] = "I", [0x19] = "O", [0x1A] = "P",
+        [0x1F] = "A", [0x20] = "S", [0x21] = "D", [0x22] = "F", [0x23] = "G",
+        [0x24] = "H", [0x25] = "J", [0x26] = "K", [0x27] = "L",
+        [0x2E] = "Y", [0x2F] = "X", [0x30] = "C", [0x31] = "V", [0x32] = "B",
+        [0x33] = "N", [0x34] = "M",
+
+        // Modifiers & control keys (13d, 13g)
+        [0x0F] = "Backspace",
+        [0x10] = "Tab",
+        [0x1E] = "Caps Lock",
+        [0x2B] = "Enter",
+        [0x2C] = "Shift L",
+        [0x39] = "Shift R",
+        [0x3A] = "Ctrl L",
+        [0x3B] = "Win",
+        [0x3D] = "Space",
+        [0x40] = "Ctrl R",
+        [0x41] = "Menu",
+        [0x6E] = "Esc",
+
+        // Navigation & arrows (13c, 13f)
+        [0x4B] = "Ins",
+        [0x4C] = "Del",
+        [0x4F] = "←",
+        [0x50] = "Home",
+        [0x51] = "End",
+        [0x53] = "↑",
+        [0x54] = "↓",
+        [0x55] = "PgUp",
+        [0x56] = "PgDn",
+        [0x59] = "→",
+
+        // Lock & numpad digits/operators (13g, 13h, 13i)
+        [0x5A] = "Num Lock",
+        [0x63] = "Num 0", [0x5D] = "Num 1", [0x62] = "Num 2", [0x67] = "Num 3", [0x5C] = "Num 4",
+        [0x61] = "Num 5", [0x66] = "Num 6", [0x5B] = "Num 7", [0x60] = "Num 8", [0x65] = "Num 9",
+        [0x68] = "Num .",
+        [0x5F] = "Num /",
+        [0x64] = "Num *",
+        [0x69] = "Num -",
+        [0x6A] = "Num +",
+        [0x7D] = "Scroll Lock",
+
+        // Function keys F1–F12 (13e)
+        [0x70] = "F1", [0x71] = "F2", [0x72] = "F3", [0x73] = "F4",
+        [0x74] = "F5", [0x75] = "F6", [0x76] = "F7", [0x77] = "F8",
+        [0x78] = "F9", [0x79] = "F10", [0x7A] = "F11", [0x7B] = "F12"
+    }.ToFrozenDictionary();
+
+    /// <summary>All 105 target codes directly verified in captures 01–01f, 03, 03b, 11_touch_all, and 13a–13i.</summary>
+    public static IReadOnlySet<byte> KnownTargetCodes { get; } = VerifiedKeyTargetLabels.Keys.ToFrozenSet();
 
     /// <summary>Builds 00 50 55 00... (verified commit/apply packet echoed after setting changes).</summary>
     public static byte[] Commit()
@@ -195,14 +334,23 @@ public static partial class VerifiedCommands
 
     /// <summary>
     /// Builds 00 51 2C 00 00 FF &lt;brightness&gt; 00 FF FF &lt;r&gt; &lt;g&gt; &lt;b&gt; 00...
-    /// Brightness 0..100 (measured points: 0, 25, 50, 75, 100). Payload bytes [7..8]=FF FF are observed constants whose internal meaning remains open.
+    /// Brightness 0..100 (measured points: 0, 25, 50, 75, 100).
+    /// Payload [6]=0x00 (single/pattern), [7]=0xFF (no direction), [8]=0xFF (no width).
     /// </summary>
     public static byte[] SetLightingStatic(byte r, byte g, byte b, byte brightnessPercent = 50) =>
         BuildSingleColorLighting(LightingEffectPreset.Static, 0xFF, brightnessPercent, r, g, b);
 
     /// <summary>
+    /// Builds 00 51 2C 01 00 1E &lt;brightness&gt; 00 FF FF &lt;r&gt; &lt;g&gt; &lt;b&gt; 00...
+    /// Single-color Breathing (verified in 09b_rgb_matrix / 14a_rgb_single_modes).
+    /// </summary>
+    public static byte[] SetLightingBreathing(byte r, byte g, byte b, byte brightnessPercent = 50) =>
+        BuildSingleColorLighting(LightingEffectPreset.Breathing, 0x1E, brightnessPercent, r, g, b);
+
+    /// <summary>
     /// Builds 00 51 2C 03 00 &lt;speed&gt; &lt;brightness&gt; 00 FF FF &lt;r&gt; &lt;g&gt; &lt;b&gt; 00...
-    /// Brightness 0..100 (measured points: 0, 25, 50, 75, 100). Payload bytes [7..8]=FF FF are observed constants whose internal meaning remains open.
+    /// Brightness 0..100 (measured points: 0, 25, 50, 75, 100).
+    /// Payload [6]=0x00 (single/pattern), [7]=0xFF (no direction), [8]=0xFF (no width).
     /// </summary>
     public static byte[] SetLightingReactive(byte r, byte g, byte b, byte brightnessPercent = 50,
         ReactiveSpeed speed = ReactiveSpeed.Normal)
@@ -212,13 +360,242 @@ public static partial class VerifiedCommands
         return BuildSingleColorLighting(LightingEffectPreset.Reactive, (byte)speed, brightnessPercent, r, g, b);
     }
 
+    /// <summary>
+    /// Builds a double-color lighting packet (verified in 14a_rgb_single_modes for Reactive and Breathing):
+    /// 00 51 2C &lt;eff&gt; 00 &lt;speed&gt; &lt;brightness&gt; 10 FF FF &lt;r1&gt; &lt;g1&gt; &lt;b1&gt; &lt;r2&gt; &lt;g2&gt; &lt;b2&gt; 00...
+    /// </summary>
+    public static byte[] SetLightingDoubleColor(
+        LightingEffectPreset effect,
+        byte r1, byte g1, byte b1,
+        byte r2, byte g2, byte b2,
+        byte brightnessPercent = 50,
+        ReactiveSpeed reactiveSpeed = ReactiveSpeed.Normal)
+    {
+        if (brightnessPercent > 100)
+            throw new ArgumentOutOfRangeException(nameof(brightnessPercent), brightnessPercent, "Brightness must be between 0 and 100%.");
+        if (effect is not (LightingEffectPreset.Reactive or LightingEffectPreset.Breathing))
+            throw new ArgumentOutOfRangeException(nameof(effect), effect, "Double-color mode is capture-verified only for Reactive and Breathing.");
+        if (!Enum.IsDefined(reactiveSpeed))
+            throw new ArgumentOutOfRangeException(nameof(reactiveSpeed), reactiveSpeed, "Only verified speed presets (Fast, Normal, Slow) are allowed.");
+
+        var speed = effect == LightingEffectPreset.Breathing ? (byte)0x1E : (byte)reactiveSpeed;
+        var report = new byte[StatusQuery.ReportSize];
+        report[1] = 0x51;
+        report[2] = 0x2C;
+        report[3] = (byte)effect;
+        report[5] = speed;
+        report[6] = brightnessPercent;
+        report[7] = (byte)LightingColorMode.Double;
+        report[8] = (byte)LightingDirection.None;
+        report[9] = (byte)LightingWidth.None;
+        report[10] = r1;
+        report[11] = g1;
+        report[12] = b1;
+        report[13] = r2;
+        report[14] = g2;
+        report[15] = b2;
+        return report;
+    }
+
+    /// <summary>
+    /// Builds Rainbow (04) with verified brightness, direction (0x00..0x08), width (0x00..0x02),
+    /// and gradient stops ([9]=count, [10..]=count×4 bytes, 2..7 stops; verified in 14c/14g/14k2/14k3).
+    /// </summary>
+    public static byte[] SetLightingRainbow(
+        byte brightnessPercent = 50,
+        LightingDirection direction = LightingDirection.Right,
+        LightingWidth width = LightingWidth.High,
+        IReadOnlyList<GradientStop>? stops = null)
+    {
+        if (brightnessPercent > 100)
+            throw new ArgumentOutOfRangeException(nameof(brightnessPercent), brightnessPercent, "Brightness must be between 0 and 100%.");
+        if (direction == LightingDirection.None || !Enum.IsDefined(direction))
+            throw new ArgumentOutOfRangeException(nameof(direction), direction, "Invalid Rainbow direction.");
+        if (width == LightingWidth.None || !Enum.IsDefined(width))
+            throw new ArgumentOutOfRangeException(nameof(width), width, "Invalid Rainbow width.");
+
+        if (stops is null)
+        {
+            var report = FromPayload(PaletteRainbowPayload);
+            report[6] = brightnessPercent;
+            report[8] = (byte)direction;
+            report[9] = (byte)width;
+            return report;
+        }
+
+        if (stops.Count is < 2 or > 7)
+            throw new ArgumentOutOfRangeException(nameof(stops), stops.Count, "Gradient stop count must be between 2 and 7.");
+
+        var custom = new byte[StatusQuery.ReportSize];
+        custom[1] = 0x51;
+        custom[2] = 0x2C;
+        custom[3] = (byte)LightingEffectPreset.Rainbow;
+        custom[5] = 0x3E;
+        custom[6] = brightnessPercent;
+        custom[7] = (byte)LightingColorMode.SingleOrPattern;
+        custom[8] = (byte)direction;
+        custom[9] = (byte)width;
+        custom[10] = (byte)stops.Count;
+        for (var i = 0; i < stops.Count; i++)
+        {
+            if (stops[i].PositionPercent > 100)
+                throw new ArgumentOutOfRangeException(nameof(stops), stops[i].PositionPercent, "Stop position must be 0..100.");
+            var off = 11 + i * 4;
+            custom[off] = stops[i].PositionPercent;
+            custom[off + 1] = stops[i].R;
+            custom[off + 2] = stops[i].G;
+            custom[off + 3] = stops[i].B;
+        }
+        return custom;
+    }
+
+    /// <summary>Builds Ripple (05) with verified brightness and width (0x00..0x02; 14c).</summary>
+    public static byte[] SetLightingRipple(
+        byte brightnessPercent = 50,
+        LightingWidth width = LightingWidth.High)
+    {
+        if (brightnessPercent > 100)
+            throw new ArgumentOutOfRangeException(nameof(brightnessPercent), brightnessPercent, "Brightness must be between 0 and 100%.");
+        if (width == LightingWidth.None || !Enum.IsDefined(width))
+            throw new ArgumentOutOfRangeException(nameof(width), width, "Invalid Ripple width.");
+
+        var report = FromPayload(PaletteRipplePayload);
+        report[6] = brightnessPercent;
+        report[8] = (byte)LightingDirection.None;
+        report[9] = (byte)width;
+        return report;
+    }
+
+    /// <summary>
+    /// Builds Quicksand (07) with verified speed (0C/0F/14), brightness, random flag (00/01),
+    /// direction (Up=06 / Down=02), [8]=FF, and 5 RGB triplets at payload [9..23] (14d/14k2).
+    /// </summary>
+    public static byte[] SetLightingQuicksand(
+        byte brightnessPercent = 50,
+        QuicksandSpeed speed = QuicksandSpeed.Normal,
+        LightingDirection direction = LightingDirection.Down,
+        bool random = false)
+    {
+        if (brightnessPercent > 100)
+            throw new ArgumentOutOfRangeException(nameof(brightnessPercent), brightnessPercent, "Brightness must be between 0 and 100%.");
+        if (!Enum.IsDefined(speed))
+            throw new ArgumentOutOfRangeException(nameof(speed), speed, "Invalid Quicksand speed.");
+        if (direction is not (LightingDirection.Up or LightingDirection.Down))
+            throw new ArgumentOutOfRangeException(nameof(direction), direction, "Quicksand supports only Up (0x06) and Down (0x02).");
+
+        var report = FromPayload(PaletteQuicksandPayload);
+        report[5] = (byte)speed;
+        report[6] = brightnessPercent;
+        report[7] = (byte)(random ? LightingColorMode.Random : LightingColorMode.SingleOrPattern);
+        report[8] = (byte)direction;
+        report[9] = (byte)LightingWidth.None;
+        return report;
+    }
+
+    /// <summary>Builds StarryNight (06) with verified speed (0A/0F/19), brightness, and RGB (14b/14i).</summary>
+    public static byte[] SetLightingStarryNight(
+        byte r, byte g, byte b,
+        byte brightnessPercent = 50,
+        StarryNightSpeed speed = StarryNightSpeed.Normal)
+    {
+        if (!Enum.IsDefined(speed))
+            throw new ArgumentOutOfRangeException(nameof(speed), speed, "Invalid StarryNight speed.");
+        return BuildSingleColorLighting(LightingEffectPreset.StarryNight, (byte)speed, brightnessPercent, r, g, b);
+    }
+
+    /// <summary>
+    /// Builds Current (08) with verified pattern RGB [9..11], optional background RGB [15..17] (14j),
+    /// or background-off flag [15..16]=FF FF (14a/14k2).
+    /// </summary>
+    public static byte[] SetLightingCurrent(
+        byte r, byte g, byte b,
+        byte brightnessPercent = 50,
+        bool backgroundEnabled = false,
+        byte bgR = 0xFF, byte bgG = 0xFF, byte bgB = 0x00) =>
+        BuildPatternWithBackground(LightingEffectPreset.Current, 0x0A, brightnessPercent, r, g, b, backgroundEnabled, bgR, bgG, bgB);
+
+    /// <summary>
+    /// Builds Raindrop (09) with verified speed (0E/14/1B), pattern RGB [9..11], optional background RGB [15..17] (14j),
+    /// or background-off flag [15..16]=FF FF (14b).
+    /// </summary>
+    public static byte[] SetLightingRaindrop(
+        byte r, byte g, byte b,
+        byte brightnessPercent = 50,
+        RaindropSpeed speed = RaindropSpeed.Normal,
+        bool backgroundEnabled = false,
+        byte bgR = 0xFF, byte bgG = 0xFF, byte bgB = 0x00)
+    {
+        if (!Enum.IsDefined(speed))
+            throw new ArgumentOutOfRangeException(nameof(speed), speed, "Invalid Raindrop speed.");
+        return BuildPatternWithBackground(LightingEffectPreset.Raindrop, (byte)speed, brightnessPercent, r, g, b, backgroundEnabled, bgR, bgG, bgB);
+    }
+
+    private static byte[] BuildPatternWithBackground(
+        LightingEffectPreset effect, byte speed, byte brightnessPercent,
+        byte r, byte g, byte b, bool backgroundEnabled, byte bgR, byte bgG, byte bgB)
+    {
+        var report = BuildSingleColorLighting(effect, speed, brightnessPercent, r, g, b);
+        if (backgroundEnabled)
+        {
+            report[16] = bgR;
+            report[17] = bgG;
+            report[18] = bgB;
+        }
+        else
+        {
+            report[16] = 0xFF;
+            report[17] = 0xFF;
+            report[18] = 0x00;
+        }
+        return report;
+    }
+
+    /// <summary>
+    /// Builds the exact 10-packet direct per-key RGB streaming sequence captured in 14e_aura_sync_stream.pcapng:
+    /// 00 C0 81 &lt;remaining&gt; 00 [&lt;auraAddr&gt; &lt;R&gt; &lt;G&gt; &lt;B&gt;]×15 (144 slots = 18 cols × 8 rows, final packet carries 9 LEDs).
+    /// Expected hardware reply after packet 10: 00 C0 82 90 00...
+    /// Exit direct mode by sending a regular 51 2C lighting command (verified in 14f_aura_sync_disable).
+    /// </summary>
+    public static byte[][] BuildDirectLedPackets(IReadOnlyList<DirectLedColor> leds)
+    {
+        ArgumentNullException.ThrowIfNull(leds);
+        if (leds.Count != DirectLedCount)
+            throw new ArgumentOutOfRangeException(nameof(leds), leds.Count, $"Direct LED frames require exactly {DirectLedCount} entries (18x8 Aura grid).");
+
+        var packets = new byte[DirectLedPacketCount][];
+        for (var p = 0; p < DirectLedPacketCount; p++)
+        {
+            var report = new byte[StatusQuery.ReportSize];
+            var start = p * DirectLedsPerPacket;
+            var remaining = DirectLedCount - start;
+            var count = Math.Min(DirectLedsPerPacket, remaining);
+            report[1] = 0xC0;
+            report[2] = 0x81;
+            report[3] = (byte)remaining;
+            report[4] = 0x00;
+            for (var i = 0; i < count; i++)
+            {
+                var led = leds[start + i];
+                var offset = 5 + i * 4;
+                report[offset] = led.AuraAddress;
+                report[offset + 1] = led.R;
+                report[offset + 2] = led.G;
+                report[offset + 3] = led.B;
+            }
+            packets[p] = report;
+        }
+
+        return packets;
+    }
+
     /// <summary>Builds the exact LED-off packet captured in 09b_rgb_matrix #159 (Static, 100 %, RGB 0,0,0).</summary>
     public static byte[] SetLightingOff() => SetLightingStatic(0, 0, 0, 100);
 
     /// <summary>
     /// Builds the exact 65-byte report for each of the 10 effect presets captured in 09b_rgb_matrix.pcapng.
-    /// NOTE: Internal semantics of payload bytes [7..8] in single-color modes, [7..37] in Rainbow/Ripple,
-    /// and [7..23] in Quicksand remain unverified and are emitted verbatim from the capture.
+    /// Payload [6]=color mode (00 single/pattern, 01 random, 10 double), [7]=direction (0x00..0x08, FF none),
+    /// [8]=width (00 low, 01 normal, 02 high, FF none), [9..23]=Quicksand 5×RGB (14k2), [9..37]=Rainbow/Ripple gradient stops (14k3),
+    /// [15..17]=Current/Raindrop background RGB or FF FF 00 bg-off (14a/14b/14j/14k2).
     /// </summary>
     public static byte[] SetLightingPreset(LightingEffectPreset preset) => preset switch
     {

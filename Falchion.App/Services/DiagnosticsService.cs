@@ -24,7 +24,8 @@ internal sealed record DiagnosticsSnapshot(
     IReadOnlyList<string> ConflictingProcesses,
     IReadOnlyList<HidCollection> DetectedCollections,
     string CrashLogSummary,
-    IReadOnlyList<string> LogLines);
+    IReadOnlyList<string> LogLines,
+    string? LastSelfTestSummary = null);
 
 internal interface IDiagnosticsEnvironment
 {
@@ -129,6 +130,9 @@ internal static class DiagnosticsReportBuilder
             }
         }
 
+        sb.AppendLine();
+        sb.AppendLine("--- Last Self-Test ---");
+        sb.AppendLine(string.IsNullOrWhiteSpace(s.LastSelfTestSummary) ? "(not run)" : RedactUserProfile(s.LastSelfTestSummary));
         sb.AppendLine();
         sb.AppendLine($"--- Recent Command Log ({s.LogLines.Count}) ---");
         if (s.LogLines.Count == 0)

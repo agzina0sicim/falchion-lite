@@ -44,6 +44,7 @@ public sealed partial class MainViewModel
             HexColorInput = first.Hex;
             HexColorError = string.Empty;
             UpdatePreviewBrush(first.R, first.G, first.B);
+            ResetExtendedLightingSession();
         }
         finally
         {
@@ -148,8 +149,7 @@ public sealed partial class MainViewModel
             }
             if (SelectedPresetSupportsBrightness)
                 BrightnessPercent = report[6];
-            if (SelectedPresetSupportsSpeed)
-                SelectedReactiveSpeed = ReactiveSpeeds.First(s => (byte)s.Value == report[5]);
+            RecordExtendedLighting(report, SelectedLightingPreset);
         }
         finally
         {

@@ -24,7 +24,7 @@ public sealed record MockDeviceState(
 /// In-memory Falchion simulator (0B05:193C, FW 32.92.02) with a single device state.
 /// Safe for offline development, UI interaction, and unit tests.
 /// </summary>
-public sealed class MockCommandTransport : IFalchionCommandTransport
+public sealed class MockCommandTransport : IFalchionCommandTransport, IDirectLedTransport
 {
     private readonly object _gate = new();
     private readonly List<CommandExecutionResult> _history = [];
@@ -158,6 +158,27 @@ public sealed class MockCommandTransport : IFalchionCommandTransport
 
             _history.Add(result);
             return result;
+        }
+    }
+
+    public int DirectLedFrameCount { get; private set; }
+
+    public DirectLedExecutionResult SendDirectLedFrame(DirectLedFrame frame)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        lock (_gate)
+        {
+            DirectLedFrameCount++;
+            var ack = new byte[StatusQuery.ReportSize];
+            ack[1] = 0xC0;
+            ack[2] = 0x82;
+            ack[3] = 0x90;
+            return new DirectLedExecutionResult(
+                IsDryRun: false,
+                AckMatched: true,
+                AckReport65: ack,
+                ElapsedMs: 18,
+                TimestampUtc: DateTimeOffset.UtcNow.ToString("O"));
         }
     }
 

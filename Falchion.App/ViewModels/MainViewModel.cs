@@ -26,6 +26,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IAppUpdateService _updateService;
     private readonly INotificationService _notificationService;
     private readonly IDiagnosticsEnvironment _diagnosticsEnv;
+    private readonly IGamingModeHookService _gamingModeHook;
     private readonly CrashLogService? _crashLog;
     private readonly Action<Action>? _dispatchToUi;
     private readonly Dictionary<byte, byte> _savedTouchBindings = [];
@@ -63,7 +64,8 @@ public sealed partial class MainViewModel : ObservableObject
             crashLog,
             explicitSectionOverride,
             dispatchToUi,
-            BatteryHistoryStore.ForCurrentUser)
+            BatteryHistoryStore.ForCurrentUser,
+            new Win32GamingModeHookService())
     {
     }
 
@@ -81,7 +83,8 @@ public sealed partial class MainViewModel : ObservableObject
         CrashLogService? crashLog = null,
         bool explicitSectionOverride = false,
         Action<Action>? dispatchToUi = null,
-        Func<BatteryHistoryStore>? createBatteryHistoryStore = null)
+        Func<BatteryHistoryStore>? createBatteryHistoryStore = null,
+        IGamingModeHookService? gamingModeHook = null)
     {
         _wiredTransport = wired;
         _wirelessTransport = wireless;
@@ -89,6 +92,7 @@ public sealed partial class MainViewModel : ObservableObject
         _updateService = updateService ?? NullAppUpdateService.Instance;
         _notificationService = notificationService ?? NullNotificationService.Instance;
         _diagnosticsEnv = diagnosticsEnv ?? DefaultDiagnosticsEnvironment.Instance;
+        _gamingModeHook = gamingModeHook ?? NullGamingModeHookService.Instance;
         _crashLog = crashLog;
         _dispatchToUi = dispatchToUi;
         _currentSection = initialSection;
@@ -108,6 +112,11 @@ public sealed partial class MainViewModel : ObservableObject
         BatteryWarnings = AppCatalogs.BatteryWarnings;
         PowerSaveActions = AppCatalogs.PowerSaveActions;
         ReactiveSpeeds = AppCatalogs.ReactiveSpeeds;
+        LightingSpeedLevels = AppCatalogs.LightingSpeedLevels;
+        LightingDirections = AppCatalogs.LightingDirections;
+        QuicksandDirections = AppCatalogs.QuicksandDirections;
+        LightingWidths = AppCatalogs.LightingWidths;
+        DirectLedModes = AppCatalogs.DirectLedModes;
         ColorSwatches = AppCatalogs.ColorSwatches;
         QuickBrightnessSteps = AppCatalogs.QuickBrightnessSteps;
 
@@ -119,6 +128,7 @@ public sealed partial class MainViewModel : ObservableObject
         _selectedPowerSaveAction = PowerSaveActions[1]; // LEDs aus
         _selectedReactiveSpeed = ReactiveSpeeds[1]; // Normal
         _selectedLightingPreset = LightingPresets[0];
+        InitializeExtendedLightingDefaults();
 
         if (createTouchStateStore is not null)
         {
@@ -216,6 +226,8 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(TrayBatteryMenuText));
         OnPropertyChanged(nameof(UpdateBannerText));
         OnPropertyChanged(nameof(PickKeyButtonText));
+        OnPropertyChanged(nameof(GamingModeStatusText));
+        OnPropertyChanged(nameof(SelfTestStatusText));
 
         ConnectionLabel = !IsConnected
             ? L["Conn_NotConnected"]
@@ -267,6 +279,10 @@ public sealed partial class MainViewModel : ObservableObject
         WindowHeight = settings.WindowHeight;
         WindowX = settings.WindowX;
         WindowY = settings.WindowY;
+        GamingModeBlockAltTab = settings.GamingModeBlockAltTab;
+        GamingModeBlockAltF4 = settings.GamingModeBlockAltF4;
+        GamingModeBlockWin = settings.GamingModeBlockWin;
+        GamingModeFullscreenOnly = settings.GamingModeFullscreenOnly;
 
         LoadFavoriteColors(settings.FavoriteColors);
 
@@ -301,7 +317,11 @@ public sealed partial class MainViewModel : ObservableObject
         WindowWidth = RememberWindowState ? WindowWidth : null,
         WindowHeight = RememberWindowState ? WindowHeight : null,
         WindowX = RememberWindowState ? WindowX : null,
-        WindowY = RememberWindowState ? WindowY : null
+        WindowY = RememberWindowState ? WindowY : null,
+        GamingModeBlockAltTab = GamingModeBlockAltTab,
+        GamingModeBlockAltF4 = GamingModeBlockAltF4,
+        GamingModeBlockWin = GamingModeBlockWin,
+        GamingModeFullscreenOnly = GamingModeFullscreenOnly
     };
 
     // Collections & Catalogs
@@ -318,6 +338,11 @@ public sealed partial class MainViewModel : ObservableObject
     public IReadOnlyList<ChoiceOption<BatteryWarningPreset>> BatteryWarnings { get; }
     public IReadOnlyList<ChoiceOption<PowerSaveAction>> PowerSaveActions { get; }
     public IReadOnlyList<ChoiceOption<ReactiveSpeed>> ReactiveSpeeds { get; }
+    public IReadOnlyList<ChoiceOption<LightingSpeedLevel>> LightingSpeedLevels { get; }
+    public IReadOnlyList<ChoiceOption<LightingDirection>> LightingDirections { get; }
+    public IReadOnlyList<ChoiceOption<LightingDirection>> QuicksandDirections { get; }
+    public IReadOnlyList<ChoiceOption<LightingWidth>> LightingWidths { get; }
+    public IReadOnlyList<ChoiceOption<DirectLedMode>> DirectLedModes { get; }
     public IReadOnlyList<ColorSwatch> ColorSwatches { get; }
     public IReadOnlyList<int> QuickBrightnessSteps { get; }
 
@@ -335,10 +360,15 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(SelectTouchLedModeCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplyLightingCommand))]
     [NotifyCanExecuteChangedFor(nameof(TurnOffLightingCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyDirectLedFrameCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExitDirectLedModeCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplySleepTimerCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplyBatteryWarningCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplyPowerSaveActionCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplySelectedProfileCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RunStageASelfTestCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RequestStageBSelfTestCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmStageBSelfTestCommand))]
     private bool _isBusy;
 
     [ObservableProperty]
@@ -419,10 +449,14 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(SelectTouchLedModeCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplyLightingCommand))]
     [NotifyCanExecuteChangedFor(nameof(TurnOffLightingCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyDirectLedFrameCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExitDirectLedModeCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplySleepTimerCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplyBatteryWarningCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplyPowerSaveActionCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplySelectedProfileCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RequestStageBSelfTestCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmStageBSelfTestCommand))]
     private bool _isWiredConnected;
 
     [ObservableProperty]
@@ -775,8 +809,12 @@ public sealed partial class MainViewModel : ObservableObject
         FilteredKeyTargets.Clear();
         foreach (var option in VerifiedTargets)
         {
-            if (string.IsNullOrEmpty(query) || option.Label.Contains(query, StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrEmpty(query) ||
+                option.Label.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                L.TranslateTarget(option.Value).Contains(query, StringComparison.OrdinalIgnoreCase))
+            {
                 FilteredKeyTargets.Add(option);
+            }
         }
 
         if (FilteredKeyTargets.Count > 0 && !FilteredKeyTargets.Contains(SelectedKeyTarget))
@@ -951,6 +989,13 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(SelectedPresetSupportsColor))]
     [NotifyPropertyChangedFor(nameof(SelectedPresetSupportsSpeed))]
     [NotifyPropertyChangedFor(nameof(SelectedPresetSupportsBrightness))]
+    [NotifyPropertyChangedFor(nameof(SelectedPresetSupportsDoubleColor))]
+    [NotifyPropertyChangedFor(nameof(SelectedPresetSupportsRandom))]
+    [NotifyPropertyChangedFor(nameof(SelectedPresetSupportsDirection))]
+    [NotifyPropertyChangedFor(nameof(SelectedPresetSupportsQuicksandDirection))]
+    [NotifyPropertyChangedFor(nameof(SelectedPresetSupportsWidth))]
+    [NotifyPropertyChangedFor(nameof(SelectedPresetSupportsBackground))]
+    [NotifyPropertyChangedFor(nameof(SelectedPresetSupportsGradientStops))]
     private LightingPresetInfo _selectedLightingPreset;
 
     [ObservableProperty]
@@ -1034,8 +1079,21 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnSelectedReactiveSpeedChanged(ChoiceOption<ReactiveSpeed> value)
     {
-        if (!_syncingColor && SelectedPresetSupportsSpeed)
-            RequestLiveColorPreview();
+        if (!_syncingColor)
+        {
+            _syncingColor = true;
+            try
+            {
+                var level = FromReactiveSpeed(value.Value);
+                SelectedLightingSpeedLevel = LightingSpeedLevels.First(s => s.Value == level);
+            }
+            finally
+            {
+                _syncingColor = false;
+            }
+            if (SelectedPresetSupportsSpeed)
+                RequestLiveColorPreview();
+        }
     }
 
     partial void OnHexColorInputChanged(string value)
@@ -1082,16 +1140,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (!LiveColorPreview || !CanWrite || !SelectedPresetSupportsColor || LightingIsOff)
             return;
 
-        var brightness = (byte)Math.Clamp(BrightnessPercent, 0, 100);
-        VerifiedCommand cmd = SelectedLightingPreset.Preset switch
-        {
-            LightingEffectPreset.Static => VerifiedCommands.SetLightingStaticCommand(LightR, LightG, LightB, brightness),
-            LightingEffectPreset.Reactive => VerifiedCommands.SetLightingReactiveCommand(
-                LightR, LightG, LightB, brightness, SelectedReactiveSpeed.Value),
-            _ => throw new InvalidOperationException("Live preview only applies to color presets.")
-        };
-
-        ExecuteCommand(cmd, commitOverride: false, showSuccessBanner: false);
+        ExecuteCommand(BuildCurrentLightingCommand(), commitOverride: false, showSuccessBanner: false);
     }
 
     private void SyncColorDerivedProperties()
@@ -1247,16 +1296,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanWrite))]
     private void ApplyLighting()
     {
-        var brightness = (byte)Math.Clamp(BrightnessPercent, 0, 100);
-        VerifiedCommand cmd = SelectedLightingPreset.Preset switch
-        {
-            LightingEffectPreset.Static => VerifiedCommands.SetLightingStaticCommand(LightR, LightG, LightB, brightness),
-            LightingEffectPreset.Reactive => VerifiedCommands.SetLightingReactiveCommand(
-                LightR, LightG, LightB, brightness, SelectedReactiveSpeed.Value),
-            _ => VerifiedCommands.SetLightingPresetCommand(SelectedLightingPreset.Preset)
-        };
-
-        ExecuteCommand(cmd);
+        ExecuteCommand(BuildCurrentLightingCommand());
     }
 
     [RelayCommand(CanExecute = nameof(CanWrite))]

@@ -32,8 +32,47 @@ public sealed class AppSettingsTests : IDisposable
         Assert.Equal(25, reloaded.LowBatteryThresholdPercent);
         Assert.Equal(55, reloaded.PollIntervalSeconds);
         using var settings = JsonDocument.Parse(File.ReadAllText(SettingsPath));
-        Assert.Equal(18, settings.RootElement.EnumerateObject().Count());
+        Assert.Equal(22, settings.RootElement.EnumerateObject().Count());
         Assert.Single(_directory.GetFiles());
+        Assert.Empty(_wired.History);
+    }
+
+    [Fact]
+    public void Legacy18PropertySettingsLoadWithGamingDefaults()
+    {
+        const string legacyJson = """
+            {
+              "trayWarningEnabled": false,
+              "pollIntervalSeconds": 50,
+              "lowBatteryThresholdPercent": 20,
+              "minimizeToTrayOnClose": true,
+              "autoCheckUpdates": false,
+              "fullBatteryNotificationEnabled": true,
+              "updateNotificationEnabled": false,
+              "crashLogEnabled": true,
+              "language": "de",
+              "favoriteColors": ["#112233"],
+              "liveColorPreview": true,
+              "skippedUpdateVersion": "1.1.0",
+              "rememberWindowState": false,
+              "lastSection": 2,
+              "windowWidth": 1200,
+              "windowHeight": 700,
+              "windowX": 10,
+              "windowY": 20
+            }
+            """;
+        File.WriteAllText(SettingsPath, legacyJson);
+        var vm = Create();
+
+        Assert.False(vm.IsBannerVisible);
+        Assert.Equal("de", vm.Language);
+        Assert.Equal(50, vm.PollIntervalSeconds);
+        Assert.False(vm.GamingModeEnabled);
+        Assert.True(vm.GamingModeBlockAltTab);
+        Assert.False(vm.GamingModeBlockAltF4);
+        Assert.True(vm.GamingModeBlockWin);
+        Assert.False(vm.GamingModeFullscreenOnly);
         Assert.Empty(_wired.History);
     }
 

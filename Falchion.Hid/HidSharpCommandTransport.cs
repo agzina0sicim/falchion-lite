@@ -9,7 +9,8 @@ namespace Falchion.Hid;
 /// Rejects wireless 0B05:193E writes until wireless packets are capture-verified.
 /// Accepts only pre-validated <see cref="VerifiedCommand"/> instances; no raw byte write API exists.
 /// </summary>
-public sealed class HidSharpCommandTransport(int? productId = null) : IFalchionCommandTransport
+public sealed class HidSharpCommandTransport(int? productId = null)
+    : IFalchionCommandTransport, ITimedStatusQueryTransport, IDirectLedTransport
 {
     private readonly object _gate = new();
 
@@ -25,7 +26,9 @@ public sealed class HidSharpCommandTransport(int? productId = null) : IFalchionC
         DeviceList.Local.GetHidDevices(FalchionDevice.VendorId)
             .Where(d => FalchionDevice.IsTarget(d.VendorID, d.ProductID));
 
-    public byte[] Query(StatusQuery query)
+    public byte[] Query(StatusQuery query) => QueryWithTiming(query).Response;
+
+    public TimedQueryResult QueryWithTiming(StatusQuery query)
     {
         ArgumentNullException.ThrowIfNull(query);
         lock (_gate)
@@ -36,10 +39,12 @@ public sealed class HidSharpCommandTransport(int? productId = null) : IFalchionC
             stream.ReadTimeout = 1000;
             LastDevice = info;
 
-            stream.Write(query.CreateReport());
-            var response = new byte[StatusQuery.ReportSize];
-            var count = stream.Read(response);
-            return response[..count];
+            var report = query.CreateReport();
+            var start = Stopwatch.GetTimestamp();
+            stream.Write(report);
+            var response = ReadSingleReport(stream);
+            var elapsedMs = (long)Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            return new TimedQueryResult(response, elapsedMs);
         }
     }
 
@@ -112,6 +117,53 @@ public sealed class HidSharpCommandTransport(int? productId = null) : IFalchionC
                 return new CommandExecutionResult(
                     command, false, commitSent, echoMatched, commitEchoMatched, response, commitResponse, timestamp,
                     e.Message, echoElapsedMs, commitElapsedMs);
+            }
+        }
+    }
+
+    public DirectLedExecutionResult SendDirectLedFrame(DirectLedFrame frame)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        lock (_gate)
+        {
+            var (device, info) = ResolveSingleStatusDevice();
+            if (info.ProductId != FalchionDevice.Wired)
+                throw new NotSupportedException("Direct per-key LED streaming is only supported for the wired Falchion (0B05:193C).");
+
+            var timestamp = DateTimeOffset.UtcNow.ToString("O");
+            var packets = frame.CopyPackets65();
+            try
+            {
+                using var stream = device.Open();
+                stream.WriteTimeout = 500;
+                stream.ReadTimeout = 1000;
+                LastDevice = info;
+
+                var start = Stopwatch.GetTimestamp();
+                foreach (var packet in packets)
+                    stream.Write(packet);
+
+                var ack = ReadSingleReport(stream);
+                var elapsedMs = (long)Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                var ackOk = ack.Length == StatusQuery.ReportSize &&
+                            ack[0] == 0x00 && ack[1] == 0xC0 && ack[2] == 0x82 && ack[3] == 0x90;
+                return new DirectLedExecutionResult(
+                    IsDryRun: false,
+                    AckMatched: ackOk,
+                    AckReport65: ack,
+                    ElapsedMs: elapsedMs,
+                    TimestampUtc: timestamp,
+                    Error: ackOk ? null : "Unexpected ACK for C0 81 direct LED frame.");
+            }
+            catch (Exception e) when (e is IOException or TimeoutException or UnauthorizedAccessException)
+            {
+                return new DirectLedExecutionResult(
+                    IsDryRun: false,
+                    AckMatched: false,
+                    AckReport65: null,
+                    ElapsedMs: null,
+                    TimestampUtc: timestamp,
+                    Error: e.Message);
             }
         }
     }

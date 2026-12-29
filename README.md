@@ -18,10 +18,11 @@ Falchion Lite is a free, open-source Windows app for configuring lighting, keys,
 
 ## Features
 
-- **Keys** — Customize the DE-ISO layout, remap functions, or disable keys (`Fn` stays protected).
+- **Keys** — Customize the DE-ISO layout across 105 verified remap targets, disable keys (`Fn` stays protected), or toggle optional host-side Gaming Mode (`Win`, `Alt+Tab`, `Alt+F4`).
 - **Touch bar** — Configure all 5 zones and the LED mode (battery indicator or synced with keyboard lighting).
-- **Lighting** — 10 effects with color, brightness, speed (depending on effect), or turned completely off.
+- **Lighting** — 10 effects with double color, 9 Rainbow directions, width, editable gradient stops (2–7), Quicksand direction/random, StarryNight/Quicksand/Raindrop speeds, Current/Raindrop background color, `LED Off`, and wired Per-Key RGB (`C0 81`) direct frames.
 - **Power & system tray** — Battery level, sleep timer, power-saving mode, low-battery warning, and optional Windows startup.
+- **Diagnostics** — Read-only device info, command log, and explicit 2-stage self-test (`12 00`/`12 01` + optional `50 55` echo check).
 - **Auto-updater** — Checks GitHub Releases for new versions, verifies SHA-256 checksums, and installs updates in place (can be disabled in *Info*).
 - **Minimal** — Runs locally, stores nothing in the cloud, and requires no administrator privileges.
 

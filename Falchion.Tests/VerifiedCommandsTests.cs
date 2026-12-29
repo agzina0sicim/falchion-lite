@@ -135,9 +135,153 @@ public class VerifiedCommandsTests
         Assert.Throws<ArgumentOutOfRangeException>(() => VerifiedCommands.SetBatteryWarning((BatteryWarningPreset)0x06));
         Assert.Throws<ArgumentOutOfRangeException>(() => VerifiedCommands.SetPowerSaveAction((PowerSaveAction)0x03));
         Assert.Throws<ArgumentOutOfRangeException>(() => VerifiedCommands.RemapAction(0x01, VerifiedCommands.KeyB));
-        Assert.Throws<ArgumentOutOfRangeException>(() => VerifiedCommands.RemapAction(VerifiedCommands.KeyA, VerifiedCommands.KeyS));
+        Assert.Throws<ArgumentOutOfRangeException>(() => VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x9F));
+        Assert.Throws<ArgumentOutOfRangeException>(() => VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x35));
+        Assert.Throws<ArgumentOutOfRangeException>(() => VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x3C));
         Assert.Throws<ArgumentOutOfRangeException>(() => VerifiedCommands.SetLightingStatic(0, 0, 0, 101));
         Assert.Throws<ArgumentOutOfRangeException>(() => VerifiedCommands.SetLightingReactive(0, 0, 0, 50, (ReactiveSpeed)0x10));
+        Assert.Throws<ArgumentOutOfRangeException>(() => VerifiedCommands.SetLightingDoubleColor(LightingEffectPreset.Static, 255, 0, 0, 0, 0, 255));
         Assert.Throws<ArgumentOutOfRangeException>(() => VerifiedCommands.SetLightingPreset((LightingEffectPreset)0x0A));
+        Assert.Throws<ArgumentOutOfRangeException>(() => VerifiedCommands.BuildDirectLedPackets([]));
+    }
+
+    [Fact]
+    public void KnownTargetCodesCover105CaptureVerifiedTargets()
+    {
+        Assert.Equal(105, VerifiedCommands.KnownTargetCodes.Count);
+        Assert.Equal(VerifiedCommands.KnownTargetCodes.Count, VerifiedCommands.VerifiedKeyTargetLabels.Count);
+        // Spot-check newly verified groups (13a-13i)
+        Assert.Equal(Expected("00 51 20 1F 00 02"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x02)); // 1
+        Assert.Equal(Expected("00 51 20 1F 00 07"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x07)); // 6
+        Assert.Equal(Expected("00 51 20 1F 00 2E"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x2E)); // Y
+        Assert.Equal(Expected("00 51 20 1F 00 16"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x16)); // Z
+        Assert.Equal(Expected("00 51 20 1F 00 28"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x28)); // Ö
+        Assert.Equal(Expected("00 51 20 1F 00 70"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x70)); // F1
+        Assert.Equal(Expected("00 51 20 1F 00 7B"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x7B)); // F12
+        Assert.Equal(Expected("00 51 20 1F 00 50"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x50)); // Home
+        Assert.Equal(Expected("00 51 20 1F 00 41"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x41)); // Menu
+        Assert.Equal(Expected("00 51 20 1F 00 5A"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x5A)); // Num Lock
+        Assert.Equal(Expected("00 51 20 1F 00 7D"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x7D)); // Scroll Lock
+        Assert.Equal(Expected("00 51 20 1F 00 5F"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x5F)); // Num /
+        Assert.Equal(Expected("00 51 20 1F 00 6A"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x6A)); // Num +
+        // 13i_targets_numpad_on: Num 0-9 and Num .
+        Assert.Equal(Expected("00 51 20 1F 00 63"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x63)); // Num 0
+        Assert.Equal(Expected("00 51 20 1F 00 5D"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x5D)); // Num 1
+        Assert.Equal(Expected("00 51 20 1F 00 62"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x62)); // Num 2
+        Assert.Equal(Expected("00 51 20 1F 00 67"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x67)); // Num 3
+        Assert.Equal(Expected("00 51 20 1F 00 5C"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x5C)); // Num 4
+        Assert.Equal(Expected("00 51 20 1F 00 61"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x61)); // Num 5
+        Assert.Equal(Expected("00 51 20 1F 00 66"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x66)); // Num 6
+        Assert.Equal(Expected("00 51 20 1F 00 5B"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x5B)); // Num 7
+        Assert.Equal(Expected("00 51 20 1F 00 60"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x60)); // Num 8
+        Assert.Equal(Expected("00 51 20 1F 00 65"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x65)); // Num 9
+        Assert.Equal(Expected("00 51 20 1F 00 68"), VerifiedCommands.RemapAction(VerifiedCommands.KeyA, 0x68)); // Num .
+    }
+
+    [Theory]
+    [InlineData(LightingDirection.Right, 0x00)]
+    [InlineData(LightingDirection.UpLeft, 0x01)]
+    [InlineData(LightingDirection.Down, 0x02)]
+    [InlineData(LightingDirection.UpRight, 0x03)]
+    [InlineData(LightingDirection.Left, 0x04)]
+    [InlineData(LightingDirection.DownRight, 0x05)]
+    [InlineData(LightingDirection.Up, 0x06)]
+    [InlineData(LightingDirection.DownLeft, 0x07)]
+    [InlineData(LightingDirection.Center, 0x08)]
+    public void RainbowDirectionsMatchCapturedBytes14g(LightingDirection direction, byte expectedByte)
+    {
+        var report = VerifiedCommands.SetLightingRainbow(50, direction, LightingWidth.High);
+        Assert.Equal(0x04, report[3]);
+        Assert.Equal(expectedByte, report[8]);
+        Assert.Equal(0x02, report[9]);
+    }
+
+    [Fact]
+    public void ExtendedLightingBuildersMatchCapturedBytes14cThrough14k3()
+    {
+        // 14k3: 6-stop Rainbow (blue stop #2 removed -> count=6, last nonzero byte payload [33] = report [34]).
+        GradientStop[] sixStops =
+        [
+            new(14, 0xF5, 0x00, 0xFF),
+            new(43, 0x00, 0xFA, 0xFF),
+            new(57, 0x01, 0xFF, 0x00),
+            new(72, 0xFF, 0xF6, 0x00),
+            new(86, 0xFF, 0x78, 0x07),
+            new(100, 0xFF, 0x00, 0x0D)
+        ];
+        var rb6 = VerifiedCommands.SetLightingRainbow(50, LightingDirection.Right, LightingWidth.Normal, sixStops);
+        Assert.Equal(0x01, rb6[9]);
+        Assert.Equal(0x06, rb6[10]);
+        Assert.Equal(0x0D, rb6[34]);
+        Assert.All(rb6[35..], b => Assert.Equal(0x00, b));
+
+        // 14c: Ripple width
+        Assert.Equal(0x00, VerifiedCommands.SetLightingRipple(50, LightingWidth.Low)[9]);
+        Assert.Equal(0x01, VerifiedCommands.SetLightingRipple(50, LightingWidth.Normal)[9]);
+        Assert.Equal(0x02, VerifiedCommands.SetLightingRipple(50, LightingWidth.High)[9]);
+
+        // 14d/14k2: Quicksand [8]=FF, [9..23]=5xRGB, Random [6]=01, Up/Down [7]=06/02, Fast=0C
+        var qs = VerifiedCommands.SetLightingQuicksand(50, QuicksandSpeed.Fast, LightingDirection.Up, random: true);
+        Assert.Equal(0x0C, qs[5]);
+        Assert.Equal(0x01, qs[7]);
+        Assert.Equal(0x06, qs[8]);
+        Assert.Equal(0xFF, qs[9]);
+        Assert.Equal(new byte[] { 0x06, 0xFF, 0x02 }, qs[22..25]);
+
+        // 14i: StarryNight & Raindrop speeds
+        Assert.Equal(0x0A, VerifiedCommands.SetLightingStarryNight(255, 255, 0, 50, StarryNightSpeed.Fast)[5]);
+        Assert.Equal(0x19, VerifiedCommands.SetLightingStarryNight(255, 255, 0, 50, StarryNightSpeed.Slow)[5]);
+        Assert.Equal(0x0E, VerifiedCommands.SetLightingRaindrop(255, 255, 0, 50, RaindropSpeed.Fast)[5]);
+        Assert.Equal(0x1B, VerifiedCommands.SetLightingRaindrop(255, 255, 0, 50, RaindropSpeed.Slow)[5]);
+
+        // 14j/14k2: Current & Raindrop background RGB at payload [15..17] (report [16..18]) vs FF FF 00 off
+        var curBg = VerifiedCommands.SetLightingCurrent(255, 0, 0, 50, backgroundEnabled: true, 0x00, 0xFF, 0xFF);
+        Assert.Equal(new byte[] { 0x00, 0xFF, 0xFF }, curBg[16..19]);
+        var curOff = VerifiedCommands.SetLightingCurrent(255, 0, 0, 50, backgroundEnabled: false);
+        Assert.Equal(new byte[] { 0xFF, 0xFF, 0x00 }, curOff[16..19]);
+
+        // Breathing single-color
+        Assert.Equal(
+            Expected("00 51 2C 01 00 1E 4B 00 FF FF 11 22 33"),
+            VerifiedCommands.SetLightingBreathing(0x11, 0x22, 0x33, 75));
+
+        // Solid direct frame
+        var solid = VerifiedCommands.BuildSolidDirectLedFrame(0x12, 0x34, 0x56).CopyPackets65();
+        Assert.Equal(10, solid.Length);
+        Assert.Equal(new byte[] { 0x00, 0x12, 0x34, 0x56 }, solid[0][5..9]);
+    }
+
+    [Fact]
+    public void DoubleColorAndDirectLedPacketsMatchCapturedProtocol()
+    {
+        // 14a_rgb_single_modes #23 (Reactive Double) & #47 (Breathing Double)
+        Assert.Equal(
+            Expected("00 51 2C 03 00 0F 32 10 FF FF FF 00 00 FF 00 FF"),
+            VerifiedCommands.SetLightingDoubleColor(LightingEffectPreset.Reactive, 0xFF, 0x00, 0x00, 0xFF, 0x00, 0xFF));
+        Assert.Equal(
+            Expected("00 51 2C 01 00 1E 32 10 FF FF FF 00 00 FF 00 FF"),
+            VerifiedCommands.SetLightingDoubleColor(LightingEffectPreset.Breathing, 0xFF, 0x00, 0x00, 0xFF, 0x00, 0xFF));
+
+        // 14e_aura_sync_stream: 10 packets of 15x4B LED tuples (144 total, remaining 0x90..0x09)
+        var leds = Enumerable.Range(0, VerifiedCommands.DirectLedCount)
+            .Select(i => new DirectLedColor((byte)i, (byte)i, (byte)(255 - i), 0x42))
+            .ToArray();
+        var packets = VerifiedCommands.BuildDirectLedPackets(leds);
+
+        Assert.Equal(10, packets.Length);
+        for (var p = 0; p < 10; p++)
+        {
+            Assert.Equal(StatusQuery.ReportSize, packets[p].Length);
+            Assert.Equal(0x00, packets[p][0]);
+            Assert.Equal(0xC0, packets[p][1]);
+            Assert.Equal(0x81, packets[p][2]);
+            Assert.Equal((byte)(0x90 - p * 0x0F), packets[p][3]);
+            Assert.Equal(0x00, packets[p][4]);
+        }
+
+        // First LED in packet 0, last LED (index 143) in packet 9, trailing bytes zeroed.
+        Assert.Equal(new byte[] { 0x00, 0x00, 0xFF, 0x42 }, packets[0][5..9]);
+        Assert.Equal(new byte[] { 0x8F, 0x8F, 0x70, 0x42 }, packets[9][37..41]);
+        Assert.All(packets[9][41..], b => Assert.Equal(0x00, b));
     }
 }

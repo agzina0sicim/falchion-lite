@@ -67,6 +67,10 @@ public sealed class LocalizedOptionConverter : IMultiValueConverter
             ChoiceOption<BatteryWarningPreset> warn => loc.TranslateBatteryWarning(warn.Value),
             ChoiceOption<PowerSaveAction> save => loc.TranslatePowerSave(save.Value),
             ChoiceOption<ReactiveSpeed> speed => loc.TranslateReactiveSpeed(speed.Value),
+            ChoiceOption<LightingSpeedLevel> level => loc.TranslateSpeedLevel(level.Value),
+            ChoiceOption<LightingDirection> dir => loc.TranslateDirection(dir.Value),
+            ChoiceOption<LightingWidth> width => loc.TranslateWidth(width.Value),
+            ChoiceOption<DirectLedMode> direct => loc.TranslateDirectLedMode(direct.Value),
             LightingPresetInfo preset => loc.TranslateLightingPreset(preset.Preset),
             byte code => loc.TranslateTouchZone(code),
             _ => item?.ToString() ?? string.Empty

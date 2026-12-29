@@ -19,7 +19,11 @@ internal readonly record struct UsbAddress(ushort Bus, ushort Device)
     public override string ToString() => $"{Bus}:{Device}";
 }
 
-internal sealed class CaptureAnalyzer(TextWriter output, UsbAddress? selected = null)
+internal sealed class CaptureAnalyzer(
+    TextWriter output,
+    UsbAddress? selected = null,
+    Action<long, string, byte[]>? customSink = null,
+    Action? onComplete = null)
 {
     private readonly Dictionary<UsbAddress, (int Vendor, int Product)> _devices = [];
     private readonly Dictionary<(UsbAddress? Address, string Pipe, byte? Id), byte[]> _previous = [];
@@ -29,7 +33,8 @@ internal sealed class CaptureAnalyzer(TextWriter output, UsbAddress? selected = 
     public async Task<int> AnalyzeAsync(string path)
     {
         using var input = File.OpenRead(path);
-        output.WriteLine("Diff per USB address, pipe, and report ID | 0-based payload offsets (decimal)");
+        if (customSink is null)
+            output.WriteLine("Diff per USB address, pipe, and report ID | 0-based payload offsets (decimal)");
         if (selected is not null)
             output.WriteLine($"Manual assignment USB {selected} unless contradicted by a descriptor.");
         switch (Path.GetExtension(path).ToLowerInvariant())
@@ -41,13 +46,16 @@ internal sealed class CaptureAnalyzer(TextWriter output, UsbAddress? selected = 
                 await WiresharkJson.ReadAsync(input, this);
                 break;
             case ".txt" or ".hex" when selected is null:
-                output.WriteLine("Hex without USB metadata: device assignment unchecked.");
+                if (customSink is null)
+                    output.WriteLine("Hex without USB metadata: device assignment unchecked.");
                 HexDump.Read(input, this);
                 break;
             default:
                 throw new ArgumentException("Expected .pcapng (USBPcap), .json, or .txt/.hex without --device.");
         }
-        output.WriteLine($"{_count} reports with 64-byte payload.");
+        onComplete?.Invoke();
+        if (customSink is null)
+            output.WriteLine($"{_count} reports with 64-byte payload.");
         if (_unidentified > 0)
             output.WriteLine($"{_unidentified} candidates skipped without device assignment. " +
                 "Include device enumeration in the capture or use --device BUS:ADDRESS.");
@@ -76,7 +84,7 @@ internal sealed class CaptureAnalyzer(TextWriter output, UsbAddress? selected = 
         _devices[address] = (vendor, product);
         foreach (var key in _previous.Keys.Where(key => key.Address == address).ToArray())
             _previous.Remove(key);
-        if (FalchionDevice.IsTarget(vendor, product))
+        if (FalchionDevice.IsTarget(vendor, product) && customSink is null)
             output.WriteLine($"USB {address} = {vendor:X4}:{product:X4}");
     }
 
@@ -102,6 +110,12 @@ internal sealed class CaptureAnalyzer(TextWriter output, UsbAddress? selected = 
 
         byte? id = data.Length == StatusQuery.ReportSize ? data[0] : null;
         byte[] payload = data[^StatusQuery.PayloadSize..].ToArray();
+        if (customSink is not null)
+        {
+            customSink(number, pipe, payload);
+            _count++;
+            return;
+        }
         var key = (address, pipe, id);
         var label = id.HasValue ? $" ID=0x{id:X2}" : "";
         var sourceLabel = address is null ? "" : $"{address} ";

@@ -6,7 +6,8 @@ namespace Falchion.Hid;
 /// Read-only safety wrapper that logs every <see cref="VerifiedCommand"/> without ever sending write packets to hardware.
 /// When constructed with an inner <see cref="IHidTransport"/> (e.g. HidSharpTransport), battery/firmware queries stay live.
 /// </summary>
-public sealed class DryRunCommandTransport(IHidTransport? readTransport = null) : IFalchionCommandTransport
+public sealed class DryRunCommandTransport(IHidTransport? readTransport = null)
+    : IFalchionCommandTransport, IDirectLedTransport
 {
     private readonly object _gate = new();
     private readonly List<CommandExecutionResult> _history = [];
@@ -64,5 +65,20 @@ public sealed class DryRunCommandTransport(IHidTransport? readTransport = null) 
         lock (_gate)
             _history.Add(result);
         return result;
+    }
+
+    public DirectLedExecutionResult SendDirectLedFrame(DirectLedFrame frame)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        var ack = new byte[StatusQuery.ReportSize];
+        ack[1] = 0xC0;
+        ack[2] = 0x82;
+        ack[3] = 0x90;
+        return new DirectLedExecutionResult(
+            IsDryRun: true,
+            AckMatched: true,
+            AckReport65: ack,
+            ElapsedMs: 0,
+            TimestampUtc: DateTimeOffset.UtcNow.ToString("O"));
     }
 }

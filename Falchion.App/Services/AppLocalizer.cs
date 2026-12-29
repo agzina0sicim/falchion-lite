@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Falchion.App.Models;
 using Falchion.Protocol;
 
 namespace Falchion.App.Services;
@@ -68,9 +69,6 @@ public sealed class AppLocalizer : INotifyPropertyChanged
     {
         VerifiedCommands.TargetDefault => Get("Target_Default"),
         VerifiedCommands.TargetDisabled => Get("Target_Disable"),
-        VerifiedCommands.KeyA => "A",
-        VerifiedCommands.KeyB => "B",
-        VerifiedCommands.KeyC => "C",
         VerifiedCommands.TargetMediaPlayPause => Get("Target_PlayPause"),
         VerifiedCommands.TargetMediaNext => Get("Target_NextTrack"),
         VerifiedCommands.TargetMediaPrev => Get("Target_PrevTrack"),
@@ -78,7 +76,24 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         VerifiedCommands.TargetMediaVolumeUp => Get("Target_VolUp"),
         VerifiedCommands.TargetMediaVolumeDown => Get("Target_VolDown"),
         VerifiedCommands.TargetZoom => "Zoom",
-        _ => Get("Target_Unknown")
+        0x0F => Get("Key_Backspace"),
+        0x1E => Get("Key_CapsLock"),
+        0x2C => Get("Key_ShiftL"),
+        0x39 => Get("Key_ShiftR"),
+        0x3A => Get("Key_CtrlL"),
+        0x40 => Get("Key_CtrlR"),
+        0x3D => Get("Key_Space"),
+        0x41 => Get("Key_Menu"),
+        0x4B => Get("Key_Ins"),
+        0x4C => Get("Key_Del"),
+        0x50 => Get("Key_Home"),
+        0x51 => Get("Key_End"),
+        0x55 => Get("Key_PgUp"),
+        0x56 => Get("Key_PgDn"),
+        0x7D => Get("Key_ScrollLock"),
+        _ => VerifiedCommands.VerifiedKeyTargetLabels.TryGetValue(targetCode, out var label)
+            ? label
+            : Get("Target_Unknown")
     };
 
     public string TranslateTouchZone(byte sourceCode) => sourceCode switch
@@ -146,6 +161,43 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ReactiveSpeed.Normal => Get("Speed_Normal"),
         ReactiveSpeed.Fast => Get("Speed_Fast"),
         _ => speed.ToString()
+    };
+
+    public string TranslateSpeedLevel(LightingSpeedLevel level) => level switch
+    {
+        LightingSpeedLevel.Slow => Get("Speed_Slow"),
+        LightingSpeedLevel.Normal => Get("Speed_Normal"),
+        LightingSpeedLevel.Fast => Get("Speed_Fast"),
+        _ => level.ToString()
+    };
+
+    public string TranslateDirection(LightingDirection dir) => dir switch
+    {
+        LightingDirection.Right => Get("Dir_Right"),
+        LightingDirection.UpRight => Get("Dir_UpRight"),
+        LightingDirection.Up => Get("Dir_Up"),
+        LightingDirection.UpLeft => Get("Dir_UpLeft"),
+        LightingDirection.Left => Get("Dir_Left"),
+        LightingDirection.DownLeft => Get("Dir_DownLeft"),
+        LightingDirection.Down => Get("Dir_Down"),
+        LightingDirection.DownRight => Get("Dir_DownRight"),
+        LightingDirection.Center => Get("Dir_Center"),
+        _ => dir.ToString()
+    };
+
+    public string TranslateWidth(LightingWidth width) => width switch
+    {
+        LightingWidth.Low => Get("Width_Low"),
+        LightingWidth.Normal => Get("Width_Normal"),
+        LightingWidth.High => Get("Width_High"),
+        _ => width.ToString()
+    };
+
+    public string TranslateDirectLedMode(DirectLedMode mode) => mode switch
+    {
+        DirectLedMode.Solid => Get("Direct_Mode_Solid"),
+        DirectLedMode.WasdArrows => Get("Direct_Mode_WasdArrows"),
+        _ => mode.ToString()
     };
 
     public string TranslateLightingPreset(LightingEffectPreset preset) => preset switch
@@ -226,6 +278,21 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ["Target_Stop"] = "Stop",
         ["Target_VolUp"] = "Volume Up",
         ["Target_VolDown"] = "Volume Down",
+        ["Key_Backspace"] = "Backspace",
+        ["Key_CapsLock"] = "Caps Lock",
+        ["Key_ShiftL"] = "Shift L",
+        ["Key_ShiftR"] = "Shift R",
+        ["Key_CtrlL"] = "Ctrl L",
+        ["Key_CtrlR"] = "Ctrl R",
+        ["Key_Space"] = "Space",
+        ["Key_Menu"] = "Menu",
+        ["Key_Ins"] = "Ins",
+        ["Key_Del"] = "Del",
+        ["Key_Home"] = "Home",
+        ["Key_End"] = "End",
+        ["Key_PgUp"] = "PgUp",
+        ["Key_PgDn"] = "PgDn",
+        ["Key_ScrollLock"] = "Scroll Lock",
         ["Zone_SwipeUp"] = "Swipe Up",
         ["Zone_TapTop"] = "Tap Top",
         ["Zone_TapMiddle"] = "Tap Middle",
@@ -246,6 +313,20 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ["Speed_Slow"] = "Slow",
         ["Speed_Normal"] = "Normal",
         ["Speed_Fast"] = "Fast",
+        ["Dir_Right"] = "→ Right",
+        ["Dir_UpRight"] = "↗ Up-Right",
+        ["Dir_Up"] = "↑ Up",
+        ["Dir_UpLeft"] = "↖ Up-Left",
+        ["Dir_Left"] = "← Left",
+        ["Dir_DownLeft"] = "↙ Down-Left",
+        ["Dir_Down"] = "↓ Down",
+        ["Dir_DownRight"] = "↘ Down-Right",
+        ["Dir_Center"] = "⇔ Center / Split",
+        ["Width_Low"] = "Narrow",
+        ["Width_Normal"] = "Normal",
+        ["Width_High"] = "Wide",
+        ["Direct_Mode_Solid"] = "Solid Color",
+        ["Direct_Mode_WasdArrows"] = "WASD + Arrows Accent",
         ["Effect_Static"] = "Static",
         ["Effect_Breathing"] = "Breathing",
         ["Effect_ColorCycle"] = "Color Cycle",
@@ -287,6 +368,7 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ["State_Busy_Write"] = "Sending command…",
         ["State_Busy_Profile"] = "Applying profile…",
         ["State_Busy_ResetAll"] = "Resetting keys…",
+        ["State_Busy_SelfTest"] = "Running self-test…",
 
         // Keys view
         ["Keys_Title"] = "Keys",
@@ -307,6 +389,21 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ["Keys_FnFunction"] = "Fn Function",
         ["Keys_Protected"] = "Protected",
 
+        // Gaming Mode (host-side)
+        ["Gaming_Title"] = "Gaming Mode (Host)",
+        ["Gaming_Status_Off"] = "Off",
+        ["Gaming_Status_Active"] = "Active (hook installed)",
+        ["Gaming_Status_ActiveFullscreen"] = "Active (fullscreen apps only)",
+        ["Gaming_Status_Inactive"] = "Hook inactive",
+        ["Gaming_Status_NoLockSelected"] = "No lock selected",
+        ["Gaming_Options"] = "Key Locks",
+        ["Gaming_BlockWin"] = "Block Win keys (L/R)",
+        ["Gaming_BlockAltTab"] = "Block Alt+Tab",
+        ["Gaming_BlockAltF4"] = "Block Alt+F4",
+        ["Gaming_FullscreenOnly"] = "Only in fullscreen apps",
+        ["Gaming_Note"] = "Host-side only (no USB command, no admin rights). Always starts off; limited for elevated windows (UIPI).",
+        ["Gaming_HookErrorPrefix"] = "Keyboard lock unavailable:",
+
         // Touch view
         ["Touch_Title"] = "Touch Bar",
         ["Touch_Action"] = "Action",
@@ -324,6 +421,27 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ["Lighting_AddFavorite"] = "Save Color",
         ["Lighting_Brightness"] = "Brightness",
         ["Lighting_Speed"] = "Speed",
+        ["Lighting_DoubleColor"] = "Two-color mode",
+        ["Lighting_SecondColor"] = "Second Color",
+        ["Lighting_Random"] = "Random colors",
+        ["Lighting_Direction"] = "Direction",
+        ["Lighting_Width"] = "Width",
+        ["Lighting_Background"] = "Background Color",
+        ["Lighting_Stops"] = "Gradient Stops",
+        ["Lighting_AddStop"] = "Add Stop",
+        ["Lighting_RemoveStop"] = "Remove",
+        ["Lighting_StopsReset"] = "Reset Stops",
+        ["Lighting_StopsHint"] = "2–7 stops · position 0–100% · #RRGGBB (Rainbow 14k2/14k3).",
+        ["Lighting_DirectTitle"] = "Per-Key RGB (Direct C0 81)",
+        ["Lighting_DirectMode"] = "Pattern",
+        ["Lighting_DirectPrimary"] = "Base Color",
+        ["Lighting_DirectAccent"] = "Accent Color (WASD / Arrows)",
+        ["Lighting_DirectApply"] = "Send Frame",
+        ["Lighting_DirectExit"] = "Exit Direct Mode",
+        ["Lighting_DirectHint"] = "Wired USB (0B05:193C) only · sends 10 × C0 81 packets and checks C0 82 90 ACK. Exiting sends a regular 51 2C command.",
+        ["Msg_DirectLedApplied"] = "Direct RGB frame acknowledged ({0} ms).",
+        ["Msg_DirectLedFailed"] = "Direct RGB frame failed: {0}",
+        ["Msg_DirectLedUnsupported"] = "Direct per-key RGB is only supported on wired USB (0B05:193C).",
         ["Lighting_LivePreview"] = "Live preview (no flash save until Apply)",
         ["Lighting_LivePreviewHint"] = "Sends preview frames without 50 55 commit while connected over USB.",
         ["Lighting_NoFavorites"] = "No saved colors yet.",
@@ -394,6 +512,16 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ["Info_DetectedDevices"] = "Detected 0B05 Interfaces",
         ["Info_CopyDiagnostics"] = "Copy Diagnostics",
         ["Info_ExportReport"] = "Export Report",
+        ["Diag_SelfTestTitle"] = "Self-Test",
+        ["Diag_SelfTestStageA"] = "Self-Test (Read-only)",
+        ["Diag_SelfTestStageB"] = "Commit Echo (50 55)",
+        ["Diag_SelfTestStageBConfirm"] = "Send a single 50 55 commit frame (no configuration change) over wired USB (0B05:193C) to verify echo integrity & timing? Reference: ~70–75 ms for 50 55, ~2–6 ms for config commands.",
+        ["Diag_SelfTestNotRun"] = "Not run yet",
+        ["Diag_SelfTestPass"] = "PASS",
+        ["Diag_SelfTestPassWireless"] = "PASS (2.4 GHz caveats)",
+        ["Diag_SelfTestFail"] = "FAIL",
+        ["Diag_SelfTestRefHint"] = "Reference from USB captures: 50 55 echo ~70–75 ms · config commands ~2–6 ms.",
+        ["Diag_SelfTestLogPrefix"] = "Self-Test",
         ["Info_CommandLog"] = "Command Log",
         ["Info_ErrorsOnly"] = "Errors only",
         ["Info_NoEntries"] = "No entries",
@@ -426,7 +554,10 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ["Msg_CrashLogCleared"] = "Crash log cleared.",
         ["Msg_FavoriteAdded"] = "Color saved to favorites.",
         ["Msg_FavoriteLimit"] = "Maximum of 12 favorite colors reached.",
-        ["Msg_OpenFolderFailed"] = "Could not open folder."
+        ["Msg_OpenFolderFailed"] = "Could not open folder.",
+        ["Msg_SelfTestPass"] = "Self-test {0} passed.",
+        ["Msg_SelfTestPassWireless"] = "Read-only self-test passed (2.4 GHz fields remain partially unverified).",
+        ["Msg_SelfTestFail"] = "Self-test {0} failed. See Diagnostics for details."
     };
 
     private static readonly Dictionary<string, string> DeStrings = new(StringComparer.Ordinal)
@@ -492,6 +623,21 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ["Target_Stop"] = "Stopp",
         ["Target_VolUp"] = "Lauter",
         ["Target_VolDown"] = "Leiser",
+        ["Key_Backspace"] = "Rücktaste",
+        ["Key_CapsLock"] = "Feststelltaste",
+        ["Key_ShiftL"] = "Umschalt L",
+        ["Key_ShiftR"] = "Umschalt R",
+        ["Key_CtrlL"] = "Strg L",
+        ["Key_CtrlR"] = "Strg R",
+        ["Key_Space"] = "Leertaste",
+        ["Key_Menu"] = "Menü",
+        ["Key_Ins"] = "Einfg",
+        ["Key_Del"] = "Entf",
+        ["Key_Home"] = "Pos1",
+        ["Key_End"] = "Ende",
+        ["Key_PgUp"] = "Bild ↑",
+        ["Key_PgDn"] = "Bild ↓",
+        ["Key_ScrollLock"] = "Rollen",
         ["Zone_SwipeUp"] = "Nach oben wischen",
         ["Zone_TapTop"] = "Oben tippen",
         ["Zone_TapMiddle"] = "Mitte tippen",
@@ -512,6 +658,20 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ["Speed_Slow"] = "Langsam",
         ["Speed_Normal"] = "Normal",
         ["Speed_Fast"] = "Schnell",
+        ["Dir_Right"] = "→ Rechts",
+        ["Dir_UpRight"] = "↗ Oben rechts",
+        ["Dir_Up"] = "↑ Oben",
+        ["Dir_UpLeft"] = "↖ Oben links",
+        ["Dir_Left"] = "← Links",
+        ["Dir_DownLeft"] = "↙ Unten links",
+        ["Dir_Down"] = "↓ Unten",
+        ["Dir_DownRight"] = "↘ Unten rechts",
+        ["Dir_Center"] = "⇔ Mitte / Split",
+        ["Width_Low"] = "Schmal",
+        ["Width_Normal"] = "Normal",
+        ["Width_High"] = "Breit",
+        ["Direct_Mode_Solid"] = "Einfarbig",
+        ["Direct_Mode_WasdArrows"] = "WASD + Pfeiltasten",
         ["Effect_Static"] = "Statisch",
         ["Effect_Breathing"] = "Atmend",
         ["Effect_ColorCycle"] = "Farbwechsel",
@@ -553,6 +713,7 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ["State_Busy_Write"] = "Sende Befehl…",
         ["State_Busy_Profile"] = "Wende Profil an…",
         ["State_Busy_ResetAll"] = "Setze Tasten zurück…",
+        ["State_Busy_SelfTest"] = "Führe Selbsttest aus…",
 
         // Keys view
         ["Keys_Title"] = "Tasten",
@@ -573,6 +734,21 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ["Keys_FnFunction"] = "Fn-Funktion",
         ["Keys_Protected"] = "Geschützt",
 
+        // Gaming Mode (host-side)
+        ["Gaming_Title"] = "Gaming-Modus (Host)",
+        ["Gaming_Status_Off"] = "Aus",
+        ["Gaming_Status_Active"] = "Aktiv (Hook installiert)",
+        ["Gaming_Status_ActiveFullscreen"] = "Aktiv (nur Vollbild-Apps)",
+        ["Gaming_Status_Inactive"] = "Hook nicht aktiv",
+        ["Gaming_Status_NoLockSelected"] = "Keine Sperre gewählt",
+        ["Gaming_Options"] = "Tastensperren",
+        ["Gaming_BlockWin"] = "Win-Tasten sperren (L/R)",
+        ["Gaming_BlockAltTab"] = "Alt+Tab sperren",
+        ["Gaming_BlockAltF4"] = "Alt+F4 sperren",
+        ["Gaming_FullscreenOnly"] = "Nur bei Vollbild-Apps",
+        ["Gaming_Note"] = "Nur hostseitig (kein USB-Befehl, keine Admin-Rechte). Startet immer aus; eingeschränkt bei Elevated-Fenstern (UIPI).",
+        ["Gaming_HookErrorPrefix"] = "Tastensperre nicht verfügbar:",
+
         // Touch view
         ["Touch_Title"] = "Touchbar",
         ["Touch_Action"] = "Aktion",
@@ -590,6 +766,27 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ["Lighting_AddFavorite"] = "Farbe merken",
         ["Lighting_Brightness"] = "Helligkeit",
         ["Lighting_Speed"] = "Geschwindigkeit",
+        ["Lighting_DoubleColor"] = "Zweifarben-Modus",
+        ["Lighting_SecondColor"] = "Zweite Farbe",
+        ["Lighting_Random"] = "Zufallsfarben",
+        ["Lighting_Direction"] = "Richtung",
+        ["Lighting_Width"] = "Breite",
+        ["Lighting_Background"] = "Hintergrundfarbe",
+        ["Lighting_Stops"] = "Farbverlaufs-Stops",
+        ["Lighting_AddStop"] = "Stop hinzufügen",
+        ["Lighting_RemoveStop"] = "Entfernen",
+        ["Lighting_StopsReset"] = "Standard-Stops",
+        ["Lighting_StopsHint"] = "2–7 Stops · Position 0–100 % · #RRGGBB (Regenbogen 14k2/14k3).",
+        ["Lighting_DirectTitle"] = "Per-Key RGB (Direkt C0 81)",
+        ["Lighting_DirectMode"] = "Muster",
+        ["Lighting_DirectPrimary"] = "Grundfarbe",
+        ["Lighting_DirectAccent"] = "Akzentfarbe (WASD / Pfeile)",
+        ["Lighting_DirectApply"] = "Frame senden",
+        ["Lighting_DirectExit"] = "Direktmodus beenden",
+        ["Lighting_DirectHint"] = "Nur über USB-Kabel (0B05:193C) · sendet 10 × C0 81-Pakete und prüft C0 82 90-ACK. Beenden sendet einen regulären 51 2C-Befehl.",
+        ["Msg_DirectLedApplied"] = "Direkt-RGB-Frame bestätigt ({0} ms).",
+        ["Msg_DirectLedFailed"] = "Direkt-RGB-Frame fehlgeschlagen: {0}",
+        ["Msg_DirectLedUnsupported"] = "Per-Key-RGB im Direktmodus ist nur über USB-Kabel (0B05:193C) verfügbar.",
         ["Lighting_LivePreview"] = "Live-Vorschau (ohne Flash-Speicherung bis Übernehmen)",
         ["Lighting_LivePreviewHint"] = "Sendet Vorschau-Frames über USB ohne 50 55-Commit.",
         ["Lighting_NoFavorites"] = "Noch keine Favoriten gespeichert.",
@@ -660,6 +857,16 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ["Info_DetectedDevices"] = "Erkannte 0B05-Interfaces",
         ["Info_CopyDiagnostics"] = "Diagnose kopieren",
         ["Info_ExportReport"] = "Bericht exportieren",
+        ["Diag_SelfTestTitle"] = "Selbsttest",
+        ["Diag_SelfTestStageA"] = "Selbsttest (nur Lesen)",
+        ["Diag_SelfTestStageB"] = "Commit-Echo (50 55)",
+        ["Diag_SelfTestStageBConfirm"] = "Einzelnes 50 55-Commit-Frame (ohne Konfigurationsänderung) über USB-Kabel (0B05:193C) senden, um Echo-Integrität und Laufzeit zu prüfen? Referenzwert: ~70–75 ms bei 50 55, ~2–6 ms bei Konfig-Befehlen.",
+        ["Diag_SelfTestNotRun"] = "Noch nicht ausgeführt",
+        ["Diag_SelfTestPass"] = "OK",
+        ["Diag_SelfTestPassWireless"] = "OK (2,4-GHz-Hinweise)",
+        ["Diag_SelfTestFail"] = "FEHLER",
+        ["Diag_SelfTestRefHint"] = "Referenzwert aus USB-Captures: 50 55-Echo ~70–75 ms · Konfig-Befehle ~2–6 ms.",
+        ["Diag_SelfTestLogPrefix"] = "Selbsttest",
         ["Info_CommandLog"] = "Befehlsprotokoll",
         ["Info_ErrorsOnly"] = "Nur Fehler",
         ["Info_NoEntries"] = "Keine Einträge",
@@ -692,6 +899,9 @@ public sealed class AppLocalizer : INotifyPropertyChanged
         ["Msg_CrashLogCleared"] = "Crash-Log geleert.",
         ["Msg_FavoriteAdded"] = "Farbe zu den Favoriten hinzugefügt.",
         ["Msg_FavoriteLimit"] = "Maximal 12 Favoritenfarben möglich.",
-        ["Msg_OpenFolderFailed"] = "Ordner konnte nicht geöffnet werden."
+        ["Msg_OpenFolderFailed"] = "Ordner konnte nicht geöffnet werden.",
+        ["Msg_SelfTestPass"] = "Selbsttest {0} bestanden.",
+        ["Msg_SelfTestPassWireless"] = "Read-only-Selbsttest bestanden (2,4-GHz-Felder teilweise unbestätigt).",
+        ["Msg_SelfTestFail"] = "Selbsttest {0} fehlgeschlagen. Details in der Diagnose."
     };
 }

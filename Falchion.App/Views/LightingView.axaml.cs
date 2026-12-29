@@ -126,4 +126,10 @@ public sealed partial class LightingView : UserControl
         if (sender is Control { DataContext: int step } && DataContext is MainViewModel vm)
             vm.SetBrightnessQuickCommand.Execute(step);
     }
+
+    private void OnRemoveRainbowStopClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: GradientStopItemViewModel stop } && DataContext is MainViewModel vm)
+            vm.RemoveRainbowStopCommand.Execute(stop);
+    }
 }

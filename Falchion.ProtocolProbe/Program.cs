@@ -13,9 +13,12 @@ internal static class Program
           --battery [--pid 193C|193E | --mock]
           --firmware [--pid 193C|193E]
           --analyze-pcap <file.pcapng|.json|.hex|.txt> [--device BUS:ADDRESS]
+          --summarize-remaps <file.pcapng|.json|.hex|.txt> [--device BUS:ADDRESS]
+          --inspect-rgb <file.pcapng|.json|.hex|.txt> [--device BUS:ADDRESS]
 
         --battery and --firmware send a single fixed status query (Output/IN).
         No configuration or write commands. --mock and analysis run offline.
+        --inspect-rgb shows offline hypotheses ONLY (not verified protocol).
         Use --device only with decimal bus number and address confirmed in Wireshark.
         """;
 
@@ -43,6 +46,26 @@ internal static class Program
                 case ["--analyze-pcap", _, "--device", _]:
                     UsbAddress? address = args.Length == 4 ? UsbAddress.Parse(args[3]) : null;
                     return await new CaptureAnalyzer(Console.Out, address).AnalyzeAsync(args[1]) > 0 ? 0 : 3;
+                case ["--summarize-remaps", _]:
+                case ["--summarize-remaps", _, "--device", _]:
+                    UsbAddress? remapAddr = args.Length == 4 ? UsbAddress.Parse(args[3]) : null;
+                    var remapSink = new RemapSummarySink();
+                    await new CaptureAnalyzer(
+                        Console.Out,
+                        remapAddr,
+                        (num, pipe, payload) => remapSink.Accept(num, pipe, payload),
+                        () => remapSink.WriteReport(Console.Out)).AnalyzeAsync(args[1]);
+                    return remapSink.Count > 0 ? 0 : 3;
+                case ["--inspect-rgb", _]:
+                case ["--inspect-rgb", _, "--device", _]:
+                    UsbAddress? rgbAddr = args.Length == 4 ? UsbAddress.Parse(args[3]) : null;
+                    var rgbSink = new RgbHypothesisSink();
+                    await new CaptureAnalyzer(
+                        Console.Out,
+                        rgbAddr,
+                        (num, pipe, payload) => rgbSink.Accept(num, pipe, payload),
+                        () => rgbSink.WriteReport(Console.Out)).AnalyzeAsync(args[1]);
+                    return rgbSink.Count > 0 ? 0 : 3;
                 default:
                     Console.Error.WriteLine(Usage);
                     return 2;

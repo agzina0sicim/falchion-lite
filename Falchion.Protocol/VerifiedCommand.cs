@@ -97,6 +97,10 @@ public static partial class VerifiedCommands
         new("SetLightingStatic", $"Static #{r:X2}{g:X2}{b:X2} ({brightnessPercent}%)",
             SetLightingStatic(r, g, b, brightnessPercent), requiresCommit: true);
 
+    public static VerifiedCommand SetLightingBreathingCommand(byte r, byte g, byte b, byte brightnessPercent = 50) =>
+        new("SetLightingBreathing", $"Breathing #{r:X2}{g:X2}{b:X2} ({brightnessPercent}%)",
+            SetLightingBreathing(r, g, b, brightnessPercent), requiresCommit: true);
+
     public static VerifiedCommand SetLightingReactiveCommand(byte r, byte g, byte b, byte brightnessPercent = 50,
         ReactiveSpeed speed = ReactiveSpeed.Normal) =>
         new("SetLightingReactive", $"Reactive #{r:X2}{g:X2}{b:X2} ({brightnessPercent}%, {speed})",
@@ -109,4 +113,95 @@ public static partial class VerifiedCommands
     public static VerifiedCommand SetLightingPresetCommand(LightingEffectPreset preset) =>
         new("SetLightingPreset", $"Lighting preset {preset}",
             SetLightingPreset(preset), requiresCommit: true);
+
+    public static VerifiedCommand SetLightingDoubleColorCommand(
+        LightingEffectPreset effect,
+        byte r1, byte g1, byte b1,
+        byte r2, byte g2, byte b2,
+        byte brightnessPercent = 50,
+        ReactiveSpeed reactiveSpeed = ReactiveSpeed.Normal) =>
+        new("SetLightingDoubleColor", $"{effect} double #{r1:X2}{g1:X2}{b1:X2} / #{r2:X2}{g2:X2}{b2:X2} ({brightnessPercent}%)",
+            SetLightingDoubleColor(effect, r1, g1, b1, r2, g2, b2, brightnessPercent, reactiveSpeed), requiresCommit: true);
+
+    public static VerifiedCommand SetLightingRainbowCommand(
+        byte brightnessPercent = 50,
+        LightingDirection direction = LightingDirection.Right,
+        LightingWidth width = LightingWidth.High,
+        IReadOnlyList<GradientStop>? stops = null) =>
+        new("SetLightingRainbow", $"Rainbow ({brightnessPercent}%, {direction}, {width})",
+            SetLightingRainbow(brightnessPercent, direction, width, stops), requiresCommit: true);
+
+    public static VerifiedCommand SetLightingRippleCommand(
+        byte brightnessPercent = 50,
+        LightingWidth width = LightingWidth.High) =>
+        new("SetLightingRipple", $"Ripple ({brightnessPercent}%, {width})",
+            SetLightingRipple(brightnessPercent, width), requiresCommit: true);
+
+    public static VerifiedCommand SetLightingQuicksandCommand(
+        byte brightnessPercent = 50,
+        QuicksandSpeed speed = QuicksandSpeed.Normal,
+        LightingDirection direction = LightingDirection.Down,
+        bool random = false) =>
+        new("SetLightingQuicksand", $"Quicksand ({brightnessPercent}%, {speed}, {direction}, {(random ? "Random" : "Pattern")})",
+            SetLightingQuicksand(brightnessPercent, speed, direction, random), requiresCommit: true);
+
+    public static VerifiedCommand SetLightingStarryNightCommand(
+        byte r, byte g, byte b,
+        byte brightnessPercent = 50,
+        StarryNightSpeed speed = StarryNightSpeed.Normal) =>
+        new("SetLightingStarryNight", $"Starry Night #{r:X2}{g:X2}{b:X2} ({brightnessPercent}%, {speed})",
+            SetLightingStarryNight(r, g, b, brightnessPercent, speed), requiresCommit: true);
+
+    public static VerifiedCommand SetLightingCurrentCommand(
+        byte r, byte g, byte b,
+        byte brightnessPercent = 50,
+        bool backgroundEnabled = false,
+        byte bgR = 0xFF, byte bgG = 0xFF, byte bgB = 0x00) =>
+        new("SetLightingCurrent", $"Current #{r:X2}{g:X2}{b:X2} ({brightnessPercent}%, BG {(backgroundEnabled ? $"#{bgR:X2}{bgG:X2}{bgB:X2}" : "Off")})",
+            SetLightingCurrent(r, g, b, brightnessPercent, backgroundEnabled, bgR, bgG, bgB), requiresCommit: true);
+
+    public static VerifiedCommand SetLightingRaindropCommand(
+        byte r, byte g, byte b,
+        byte brightnessPercent = 50,
+        RaindropSpeed speed = RaindropSpeed.Normal,
+        bool backgroundEnabled = false,
+        byte bgR = 0xFF, byte bgG = 0xFF, byte bgB = 0x00) =>
+        new("SetLightingRaindrop", $"Raindrop #{r:X2}{g:X2}{b:X2} ({brightnessPercent}%, {speed}, BG {(backgroundEnabled ? $"#{bgR:X2}{bgG:X2}{bgB:X2}" : "Off")})",
+            SetLightingRaindrop(r, g, b, brightnessPercent, speed, backgroundEnabled, bgR, bgG, bgB), requiresCommit: true);
+
+    public static DirectLedFrame BuildDirectLedFrame(IReadOnlyList<DirectLedColor> leds) =>
+        new(BuildDirectLedPackets(leds));
+
+    public static DirectLedFrame BuildSolidDirectLedFrame(byte r, byte g, byte b)
+    {
+        var leds = new DirectLedColor[DirectLedCount];
+        var index = 0;
+        for (var row = 0; row < 8; row++)
+        {
+            for (var col = 0; col < 18; col++)
+                leds[index++] = new DirectLedColor((byte)((col << 3) | row), r, g, b);
+        }
+        return BuildDirectLedFrame(leds);
+    }
+}
+
+/// <summary>
+/// Immutable, pre-validated 10-packet direct per-key RGB frame (14e_aura_sync_stream: C0 81 × 10 → C0 82 90 ACK).
+/// </summary>
+public sealed class DirectLedFrame
+{
+    private readonly byte[][] _packets;
+
+    internal DirectLedFrame(byte[][] packets)
+    {
+        if (packets.Length != VerifiedCommands.DirectLedPacketCount)
+            throw new ArgumentException($"Expected {VerifiedCommands.DirectLedPacketCount} packets.", nameof(packets));
+        _packets = packets.Select(p => p.ToArray()).ToArray();
+    }
+
+    public int PacketCount => _packets.Length;
+
+    public byte[][] CopyPackets65() => _packets.Select(p => p.ToArray()).ToArray();
+
+    public string FirstPacketPayloadHex() => Convert.ToHexString(_packets[0].AsSpan(1));
 }

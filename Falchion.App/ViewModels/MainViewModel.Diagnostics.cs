@@ -13,13 +13,24 @@ public sealed record HidDeviceDisplayItem(
     bool IsStatusInterface,
     bool HasError);
 
+public sealed record SelfTestStepDisplayItem(
+    string Title,
+    string StatusBadge,
+    string TimingText,
+    string Detail,
+    string ErrorText,
+    bool Passed,
+    bool HasError);
+
 public sealed partial class MainViewModel
 {
     public ObservableCollection<LogEntryViewModel> FilteredLogEntries { get; } = [];
     public ObservableCollection<HidDeviceDisplayItem> DetectedDevices { get; } = [];
+    public ObservableCollection<SelfTestStepDisplayItem> SelfTestSteps { get; } = [];
 
     private IReadOnlyList<HidCollection> _lastScannedCollections = [];
     private IReadOnlyList<string> _lastConflictingProcesses = [];
+    private SelfTestReport? _lastSelfTestReport;
 
     [ObservableProperty]
     private bool _errorsOnlyLogFilter;
@@ -45,6 +56,37 @@ public sealed partial class MainViewModel
 
     [ObservableProperty]
     private bool _hasDetectedDevices;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelfTestStatusText))]
+    [NotifyPropertyChangedFor(nameof(SelfTestFailed))]
+    private bool _hasSelfTestResult;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelfTestStatusText))]
+    [NotifyPropertyChangedFor(nameof(SelfTestFailed))]
+    private bool _selfTestOverallPassed;
+
+    public bool SelfTestFailed => HasSelfTestResult && !SelfTestOverallPassed;
+
+    [ObservableProperty]
+    private bool _isStageBConfirmVisible;
+
+    public string SelfTestStatusText
+    {
+        get
+        {
+            if (_lastSelfTestReport is null)
+                return L["Diag_SelfTestNotRun"];
+
+            var stage = _lastSelfTestReport.Stage;
+            var outcome = _lastSelfTestReport.OverallPassed
+                ? (_lastSelfTestReport.HasWirelessCaveat ? L["Diag_SelfTestPassWireless"] : L["Diag_SelfTestPass"])
+                : L["Diag_SelfTestFail"];
+            var time = _lastSelfTestReport.TimestampUtc.ToLocalTime().ToString("HH:mm:ss");
+            return $"{stage} · {outcome} ({time})";
+        }
+    }
 
     public bool HasStatusError => !string.IsNullOrEmpty(StatusError);
 
@@ -131,6 +173,136 @@ public sealed partial class MainViewModel
         RefreshEnvironmentDiagnostics();
     }
 
+    [RelayCommand(CanExecute = nameof(NotBusy))]
+    private async Task RunStageASelfTestAsync()
+    {
+        IsStageBConfirmVisible = false;
+        SetBusy(true, L["State_Busy_SelfTest"]);
+
+        try
+        {
+            var preferWireless = IsWirelessConnected;
+            SelfTestReport report;
+            if (_dispatchToUi is null)
+            {
+                report = DiagnosticsSelfTestService.RunStageAReadOnly(_wiredTransport, _wirelessTransport, preferWireless);
+                ApplySelfTestReport(report);
+            }
+            else
+            {
+                report = await Task.Run(() =>
+                    DiagnosticsSelfTestService.RunStageAReadOnly(_wiredTransport, _wirelessTransport, preferWireless))
+                    .ConfigureAwait(false);
+                _dispatchToUi(() => ApplySelfTestReport(report));
+            }
+        }
+        finally
+        {
+            if (_dispatchToUi is null)
+                SetBusy(false);
+            else
+                _dispatchToUi(() => SetBusy(false));
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanWrite))]
+    private void RequestStageBSelfTest()
+    {
+        if (CanWrite)
+            IsStageBConfirmVisible = true;
+    }
+
+    [RelayCommand]
+    private void CancelStageBSelfTest() => IsStageBConfirmVisible = false;
+
+    [RelayCommand(CanExecute = nameof(CanWrite))]
+    private async Task ConfirmStageBSelfTestAsync()
+    {
+        IsStageBConfirmVisible = false;
+        if (!CanWrite)
+            return;
+
+        SetBusy(true, L["State_Busy_SelfTest"]);
+        try
+        {
+            var wiredConnected = IsWiredConnected;
+            SelfTestReport report;
+            if (_dispatchToUi is null)
+            {
+                report = DiagnosticsSelfTestService.RunStageBCommitEcho(_wiredTransport, wiredConnected);
+                ApplySelfTestReport(report);
+            }
+            else
+            {
+                report = await Task.Run(() =>
+                    DiagnosticsSelfTestService.RunStageBCommitEcho(_wiredTransport, wiredConnected))
+                    .ConfigureAwait(false);
+                _dispatchToUi(() => ApplySelfTestReport(report));
+            }
+        }
+        finally
+        {
+            if (_dispatchToUi is null)
+                SetBusy(false);
+            else
+                _dispatchToUi(() => SetBusy(false));
+        }
+    }
+
+    private void ApplySelfTestReport(SelfTestReport report)
+    {
+        _lastSelfTestReport = report;
+        SelfTestOverallPassed = report.OverallPassed;
+        HasSelfTestResult = true;
+        OnPropertyChanged(nameof(SelfTestStatusText));
+        OnPropertyChanged(nameof(SelfTestFailed));
+
+        SelfTestSteps.Clear();
+        foreach (var step in report.Steps)
+        {
+            var badge = step.Passed ? "OK" : "FAIL";
+            var timing = step.ElapsedMs.HasValue ? $"{step.ElapsedMs.Value} ms" : "—";
+            SelfTestSteps.Add(new SelfTestStepDisplayItem(
+                step.StepCode,
+                badge,
+                timing,
+                step.Detail,
+                step.Error ?? string.Empty,
+                step.Passed,
+                !string.IsNullOrEmpty(step.Error)));
+
+            var entry = LogEntryViewModel.ForDiagnostic(
+                commandName: "SelfTest",
+                description: $"{L["Diag_SelfTestLogPrefix"]}: {step.StepCode}",
+                statusSummary: badge,
+                detailSummary: step.Detail,
+                rawTxHex: step.TxHex,
+                rawRxHex: step.RxHex,
+                elapsedMs: step.ElapsedMs,
+                isSuccess: step.Passed,
+                error: step.Error,
+                timestampUtc: report.TimestampUtc);
+            InsertLogEntry(entry);
+        }
+
+        var kind = report.OverallPassed
+            ? (report.HasWirelessCaveat ? BannerKind.Info : BannerKind.Success)
+            : BannerKind.Danger;
+        var summary = report.OverallPassed
+            ? (report.HasWirelessCaveat ? L["Msg_SelfTestPassWireless"] : L.Format("Msg_SelfTestPass", report.Stage))
+            : L.Format("Msg_SelfTestFail", report.Stage);
+        ShowBanner(kind, summary);
+    }
+
+    private void InsertLogEntry(LogEntryViewModel entry)
+    {
+        LogEntries.Insert(0, entry);
+        while (LogEntries.Count > MaxLogEntries)
+            LogEntries.RemoveAt(LogEntries.Count - 1);
+        LogCount = LogEntries.Count;
+        RebuildFilteredLogs();
+    }
+
     [RelayCommand]
     private void OpenDataFolder()
     {
@@ -192,7 +364,8 @@ public sealed partial class MainViewModel
             ConflictingProcesses: _lastConflictingProcesses,
             DetectedCollections: _lastScannedCollections,
             CrashLogSummary: CrashLogSummaryText,
-            LogLines: logLines);
+            LogLines: logLines,
+            LastSelfTestSummary: _lastSelfTestReport?.FormatForDiagnostics());
 
         return DiagnosticsReportBuilder.BuildTextReport(snapshot);
     }

@@ -24,6 +24,10 @@ internal sealed record AppSettings
     public double? WindowHeight { get; init; }
     public int? WindowX { get; init; }
     public int? WindowY { get; init; }
+    public bool GamingModeBlockAltTab { get; init; } = true;
+    public bool GamingModeBlockAltF4 { get; init; }
+    public bool GamingModeBlockWin { get; init; } = true;
+    public bool GamingModeFullscreenOnly { get; init; }
 }
 
 internal sealed class AppSettingsStore(string directory)
