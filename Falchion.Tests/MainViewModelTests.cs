@@ -233,6 +233,28 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public void TrayTooltipShowsOnlyAppNameAcrossStates()
+    {
+        var wired = new TestTransport();
+        var wireless = new TestTransport(FalchionDevice.Wireless) { Available = false };
+        var vm = new MainViewModel(wired, wireless);
+        Assert.Equal("Falchion Lite", vm.TrayTooltipText);
+
+        wired.Device.ChargeFlag = 0;
+        vm.PollBatteryReadOnly();
+        Assert.Equal("Falchion Lite", vm.TrayTooltipText);
+
+        wired.Available = false;
+        wireless.Available = true;
+        vm.PollBatteryReadOnly();
+        Assert.Equal("Falchion Lite", vm.TrayTooltipText);
+
+        wireless.Available = false;
+        vm.PollBatteryReadOnly();
+        Assert.Equal("Falchion Lite", vm.TrayTooltipText);
+    }
+
+    [Fact]
     public void TrayBatteryMenuTextReflectsConnectionAndChargeState()
     {
         var wired = new TestTransport();

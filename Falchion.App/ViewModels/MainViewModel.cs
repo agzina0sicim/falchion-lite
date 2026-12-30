@@ -431,7 +431,6 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ChargeFlagRawText))]
     [NotifyPropertyChangedFor(nameof(BatteryGaugeRawText))]
     [NotifyPropertyChangedFor(nameof(IsBatteryLow))]
-    [NotifyPropertyChangedFor(nameof(TrayTooltipText))]
     [NotifyPropertyChangedFor(nameof(TrayBatteryMenuText))]
     private bool _isConnected;
 
@@ -467,7 +466,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ConnectionDetailText))]
-    [NotifyPropertyChangedFor(nameof(TrayTooltipText))]
     private bool _isWirelessConnected;
 
     public bool IsDisconnected => !IsConnected;
@@ -492,7 +490,6 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(BatteryHeroText))]
     [NotifyPropertyChangedFor(nameof(BatteryStatusLine))]
     [NotifyPropertyChangedFor(nameof(IsBatteryLow))]
-    [NotifyPropertyChangedFor(nameof(TrayTooltipText))]
     [NotifyPropertyChangedFor(nameof(TrayBatteryMenuText))]
     private int _batteryPercent;
 
@@ -506,7 +503,6 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(BatterySummaryText))]
     [NotifyPropertyChangedFor(nameof(BatteryStatusLine))]
     [NotifyPropertyChangedFor(nameof(IsBatteryLow))]
-    [NotifyPropertyChangedFor(nameof(TrayTooltipText))]
     [NotifyPropertyChangedFor(nameof(TrayBatteryMenuText))]
     private byte _chargeFlag;
 
@@ -574,18 +570,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool IsBatteryLow => IsConnected && BatteryPercent <= LowBatteryThresholdPercent && ChargeFlag != 1;
 
-    public string TrayTooltipText
-    {
-        get
-        {
-            var baseText = !IsConnected
-                ? $"Falchion Lite – {L["Conn_NotConnected"]}"
-                : IsWirelessConnected
-                    ? $"Falchion Lite – {BatteryPercent}% (2.4 GHz)"
-                    : $"Falchion Lite – {BatteryPercent}% ({ChargingText})";
-            return IsUpdateAvailable ? $"{baseText} · {L["Tray_UpdateAvailable"]}" : baseText;
-        }
-    }
+    public string TrayTooltipText => IsUpdateAvailable
+        ? $"Falchion Lite · {L["Tray_UpdateAvailable"]}"
+        : "Falchion Lite";
 
     public string TrayBatteryMenuText => !IsConnected
         ? L.Format("Tray_Battery", "—")

@@ -46,7 +46,7 @@ dotnet publish .\Falchion.ProtocolProbe\Falchion.ProtocolProbe.csproj -c Release
   -o .\artifacts\win-x64
 ```
 
-Currently **264 of 264 xUnit tests** pass (Release build with `TreatWarningsAsErrors=true`, `0` warnings, `0` errors). `Falchion.App` supports optional `--tray` (starts minimized in the system tray with no main window and no writes), `--smoke-tab <0..4>` (opens directly on the specified tab with read-only USB detection), and `--smoke-tray` (briefly opens and unloads the window through the real tray path). A second instance without `--tray` brings the running window to the foreground and exits cleanly (`Local\Falchion-Lite.SingleInstance` / `Local\Falchion-Lite.Activate`).
+Currently **265 of 265 xUnit tests** pass (Release build with `TreatWarningsAsErrors=true`, `0` warnings, `0` errors). `Falchion.App` supports optional `--tray` (starts minimized in the system tray with no main window and no writes), `--smoke-tab <0..4>` (opens directly on the specified tab with read-only USB detection), and `--smoke-tray` (briefly opens and unloads the window through the real tray path). A second instance without `--tray` brings the running window to the foreground and exits cleanly (`Local\Falchion-Lite.SingleInstance` / `Local\Falchion-Lite.Activate`).
 
 ## Installer & Autostart
 
@@ -57,7 +57,7 @@ The per-user installer (`installer/Falchion-Lite.iss`, `PrivilegesRequired=lowes
 .\scripts\build-installer.ps1
 ```
 
-- **Output path:** `artifacts\installer\FalchionLite-Setup-<Version>-win-x64.exe` (version is read automatically from `Directory.Build.props`; currently `1.3.2`). Requires [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install --id JRSoftware.InnoSetup -e --scope user`).
+- **Output path:** `artifacts\installer\FalchionLite-Setup-<Version>-win-x64.exe` (version is read automatically from `Directory.Build.props`; currently `1.3.3`). Requires [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install --id JRSoftware.InnoSetup -e --scope user`).
 - **Single source of truth for autostart:** The installer, the "Start with Windows" toggle under *Power → System Tray*, and Windows Task Manager all share the exact same entry:
   - Registry: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
   - Value name: `Falchion-Lite`
