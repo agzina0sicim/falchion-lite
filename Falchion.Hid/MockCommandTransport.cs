@@ -115,9 +115,9 @@ public sealed class MockCommandTransport : IFalchionCommandTransport, IDirectLed
             {
                 report[6] = BatteryGauge;
                 report[7] = (byte)_sleepTimer;
-                report[8] = 0x01;
+                report[8] = (byte)_powerSaveAction;
                 report[9] = ChargeFlag;
-                report[10] = 0x02;
+                report[10] = (byte)_batteryWarning;
                 report[11] = BatteryPercent;
                 return report;
             }

@@ -283,8 +283,8 @@ internal static class DiagnosticsSelfTestService
         {
             var info = BatteryStatus.ParseInfo(timed.Response);
             var detail = isWireless
-                ? $"{info.Percent}%, gauge={info.Gauge}/10, charge={info.ChargeFlag} (2.4 GHz sleep raw unverified)"
-                : $"{info.Percent}%, gauge={info.Gauge}/10, charge={info.ChargeFlag}, sleep=0x{info.SleepTimerRaw:X2}";
+                ? $"{info.Percent}%, gauge={info.Gauge}/10, charge={info.ChargeFlag} (2.4 GHz power raw fields unverified)"
+                : $"{info.Percent}%, gauge={info.Gauge}/10, charge={info.ChargeFlag}, sleep=0x{info.SleepTimerRaw:X2}, powersave=0x{info.PowerSaveActionRaw:X2}, warning=0x{info.BatteryWarningRaw:X2}";
             return new SelfTestStepResult("12 01 Battery & Sleep", true, timed.ElapsedMs, detail, null, txHex, rxHex);
         }
         catch (Exception ex) when (IsRecoverableError(ex))

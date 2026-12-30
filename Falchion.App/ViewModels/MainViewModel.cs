@@ -39,6 +39,8 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _hasCompletedInitialStatusPoll;
     private bool _asyncRefreshInFlight;
     private byte? _lastSyncedSleepRaw;
+    private byte? _lastSyncedPowerSaveRaw;
+    private byte? _lastSyncedBatteryWarningRaw;
 
     public MainViewModel() : this(AppSection.Keys)
     {
@@ -514,6 +516,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private string _sleepTimerRawHex = "—";
+
+    [ObservableProperty]
+    private string _powerSaveRawHex = "—";
+
+    [ObservableProperty]
+    private string _batteryWarningRawHex = "—";
 
     [ObservableProperty]
     private string _devicePidText = "—";
@@ -1540,13 +1548,17 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanWrite))]
     private void ApplyBatteryWarning()
     {
-        ExecuteCommand(VerifiedCommands.SetBatteryWarningCommand(SelectedBatteryWarning.Value));
+        var res = ExecuteCommand(VerifiedCommands.SetBatteryWarningCommand(SelectedBatteryWarning.Value));
+        if (res.Succeeded)
+            RefreshStatusInternal(silentIfError: true, announceConnectionChange: false);
     }
 
     [RelayCommand(CanExecute = nameof(CanWrite))]
     private void ApplyPowerSaveAction()
     {
-        ExecuteCommand(VerifiedCommands.SetPowerSaveActionCommand(SelectedPowerSaveAction.Value));
+        var res = ExecuteCommand(VerifiedCommands.SetPowerSaveActionCommand(SelectedPowerSaveAction.Value));
+        if (res.Succeeded)
+            RefreshStatusInternal(silentIfError: true, announceConnectionChange: false);
     }
 
     // Log Section
@@ -1680,7 +1692,14 @@ public sealed partial class MainViewModel : ObservableObject
             ResetSessionState();
 
         Firmware = snapshot.Wired ? snapshot.Firmware : default;
-        ApplyBatteryInfo(snapshot.Wired ? snapshot.Battery : snapshot.Battery with { SleepTimerRaw = null });
+        ApplyBatteryInfo(snapshot.Wired
+            ? snapshot.Battery
+            : snapshot.Battery with
+            {
+                SleepTimerRaw = null,
+                PowerSaveActionRaw = null,
+                BatteryWarningRaw = null
+            });
         LastUpdatedText = DateTime.Now.ToString("HH:mm:ss");
         RecordBatterySampleIfNeeded(snapshot.Battery.Percent, snapshot.Battery.ChargeFlag);
         NotifyPreviewVisualsChanged();
@@ -1743,6 +1762,8 @@ public sealed partial class MainViewModel : ObservableObject
         ChargeFlag = 0;
         SleepTimerDecoded = "—";
         SleepTimerRawHex = "—";
+        PowerSaveRawHex = "—";
+        BatteryWarningRawHex = "—";
         DevicePidText = "—";
         TransportDetailText = "Not connected";
         ConnectionLabel = L["Conn_NotConnected"];
@@ -1760,18 +1781,47 @@ public sealed partial class MainViewModel : ObservableObject
         BatteryGauge = bat.Gauge;
         ChargeFlag = bat.ChargeFlag;
         SleepTimerRawHex = bat.SleepTimerRaw.HasValue ? $"0x{bat.SleepTimerRaw.Value:X2}" : "—";
+        PowerSaveRawHex = bat.PowerSaveActionRaw.HasValue ? $"0x{bat.PowerSaveActionRaw.Value:X2}" : "—";
+        BatteryWarningRawHex = bat.BatteryWarningRaw.HasValue ? $"0x{bat.BatteryWarningRaw.Value:X2}" : "—";
         SleepTimerDecoded = AppCatalogs.FormatSleepRaw(bat.SleepTimerRaw);
 
-        if (bat.SleepTimerRaw is not { } raw || !Enum.IsDefined((SleepTimerPreset)raw))
+        if (bat.SleepTimerRaw is { } sleepRaw && Enum.IsDefined((SleepTimerPreset)sleepRaw))
+        {
+            if (sleepRaw != _lastSyncedSleepRaw)
+            {
+                SelectedSleepTimer = SleepTimers.First(s => (byte)s.Value == sleepRaw);
+                _lastSyncedSleepRaw = sleepRaw;
+            }
+        }
+        else
         {
             _lastSyncedSleepRaw = null;
-            return;
         }
 
-        if (raw != _lastSyncedSleepRaw)
+        if (bat.PowerSaveActionRaw is { } powerSaveRaw && Enum.IsDefined((PowerSaveAction)powerSaveRaw))
         {
-            SelectedSleepTimer = SleepTimers.First(s => (byte)s.Value == raw);
-            _lastSyncedSleepRaw = raw;
+            if (powerSaveRaw != _lastSyncedPowerSaveRaw)
+            {
+                SelectedPowerSaveAction = PowerSaveActions.First(a => (byte)a.Value == powerSaveRaw);
+                _lastSyncedPowerSaveRaw = powerSaveRaw;
+            }
+        }
+        else
+        {
+            _lastSyncedPowerSaveRaw = null;
+        }
+
+        if (bat.BatteryWarningRaw is { } warningRaw && Enum.IsDefined((BatteryWarningPreset)warningRaw))
+        {
+            if (warningRaw != _lastSyncedBatteryWarningRaw)
+            {
+                SelectedBatteryWarning = BatteryWarnings.First(w => (byte)w.Value == warningRaw);
+                _lastSyncedBatteryWarningRaw = warningRaw;
+            }
+        }
+        else
+        {
+            _lastSyncedBatteryWarningRaw = null;
         }
     }
 

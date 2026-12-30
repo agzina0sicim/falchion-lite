@@ -365,7 +365,9 @@ public sealed partial class MainViewModel
             DetectedCollections: _lastScannedCollections,
             CrashLogSummary: CrashLogSummaryText,
             LogLines: logLines,
-            LastSelfTestSummary: _lastSelfTestReport?.FormatForDiagnostics());
+            LastSelfTestSummary: _lastSelfTestReport?.FormatForDiagnostics(),
+            PowerSaveRawHex: PowerSaveRawHex,
+            BatteryWarningRawHex: BatteryWarningRawHex);
 
         return DiagnosticsReportBuilder.BuildTextReport(snapshot);
     }

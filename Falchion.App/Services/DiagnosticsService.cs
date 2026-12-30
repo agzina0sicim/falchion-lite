@@ -25,7 +25,9 @@ internal sealed record DiagnosticsSnapshot(
     IReadOnlyList<HidCollection> DetectedCollections,
     string CrashLogSummary,
     IReadOnlyList<string> LogLines,
-    string? LastSelfTestSummary = null);
+    string? LastSelfTestSummary = null,
+    string PowerSaveRawHex = "—",
+    string BatteryWarningRawHex = "—");
 
 internal interface IDiagnosticsEnvironment
 {
@@ -100,6 +102,8 @@ internal static class DiagnosticsReportBuilder
         sb.AppendLine($"Firmware:        {s.FirmwareVersion}");
         sb.AppendLine($"Battery:         {s.BatteryPercent}% (gauge raw: {s.BatteryGauge}, charge flag raw: {s.ChargeFlag})");
         sb.AppendLine($"Sleep Timer:     {s.SleepTimerDecoded} (raw: {s.SleepTimerRawHex})");
+        sb.AppendLine($"Power Save Raw:  {s.PowerSaveRawHex}");
+        sb.AppendLine($"Bat. Warn Raw:   {s.BatteryWarningRawHex}");
         sb.AppendLine($"Last Updated:    {s.LastUpdated}");
         sb.AppendLine($"Status Error:    {(string.IsNullOrEmpty(s.StatusError) ? "None" : s.StatusError)}");
         sb.AppendLine();

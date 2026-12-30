@@ -32,7 +32,13 @@ public sealed class StatusQuery
     }
 }
 
-public readonly record struct BatteryInfo(byte Percent, byte Gauge, byte ChargeFlag, byte? SleepTimerRaw = null)
+public readonly record struct BatteryInfo(
+    byte Percent,
+    byte Gauge,
+    byte ChargeFlag,
+    byte? SleepTimerRaw = null,
+    byte? PowerSaveActionRaw = null,
+    byte? BatteryWarningRaw = null)
 {
     public bool? IsCharging => ChargeFlag switch { 0 => false, 1 => true, _ => null };
 }
@@ -54,8 +60,10 @@ public readonly record struct BatteryStatus(byte Percent, byte Gauge, byte Charg
         if (report[11] > 100)
             throw new InvalidDataException($"Invalid battery level at index 11 ({report[11]}).");
 
-        // Windows index 7 (payload offset 6) was 0x02 with Sleep=3 min and 0xFF with Sleep=Never (10_power_all #85).
-        return new BatteryInfo(report[11], report[6], report[9], report[7]);
+        // Verified wired 0B05:193C (FW 32.92.02) Windows indices (payload offsets are -1):
+        // [6] gauge (0..10), [7] sleep timer (00..04, FF), [8] power-save action (00..02),
+        // [9] charge flag (0/1), [10] battery warning (00..05), [11] percent (0..100).
+        return new BatteryInfo(report[11], report[6], report[9], report[7], report[8], report[10]);
     }
 }
 

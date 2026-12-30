@@ -122,7 +122,11 @@ internal static class Program
             output.WriteLine($"Battery [11] = {status.Percent}% | Gauge [6] = {status.Gauge}/10 | " +
                 $"ChargeFlag [9] = 0x{status.ChargeFlag:X2} ({charging})");
             if (productId == FalchionDevice.Wired)
+            {
                 output.WriteLine($"Sleep [7] = 0x{status.SleepTimerRaw:X2}");
+                output.WriteLine($"Power Save [8] = 0x{status.PowerSaveActionRaw:X2}");
+                output.WriteLine($"Battery Warning [10] = 0x{status.BatteryWarningRaw:X2}");
+            }
         }
         else
         {

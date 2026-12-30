@@ -95,21 +95,39 @@ public class StatusTests
     }
 
     [Fact]
-    public void BatteryParseInfoExtractsObservedSleepTimerRaw()
+    public void BatteryParseInfoExtractsObservedPowerFields()
     {
-        // Standard 3 min capture (06b #13: payload[6]=0x02)
+        // Standard 3 min / LEDs Off / 20% capture (06b #13: [7]=02, [8]=01, [10]=02)
         var sleep3Reply = Convert.FromHexString("0012010000000A02010102640B".PadRight(130, '0'));
         var info3 = BatteryStatus.ParseInfo(sleep3Reply);
         Assert.Equal((byte)100, info3.Percent);
         Assert.Equal((byte)10, info3.Gauge);
         Assert.True(info3.IsCharging);
         Assert.Equal((byte)0x02, info3.SleepTimerRaw);
+        Assert.Equal((byte)0x01, info3.PowerSaveActionRaw);
+        Assert.Equal((byte)0x02, info3.BatteryWarningRaw);
 
-        // 10_power_all #85 during SLEEP_NEVER (payload[6]=0xFF)
+        // 10_power_all #85 during SLEEP_NEVER ([7]=FF, [8]=01, [10]=02)
         var sleepNeverReply = Convert.FromHexString("0012010000000AFF0101026403".PadRight(130, '0'));
         var infoNever = BatteryStatus.ParseInfo(sleepNeverReply);
         Assert.Equal((byte)100, infoNever.Percent);
         Assert.Equal((byte)0xFF, infoNever.SleepTimerRaw);
+        Assert.Equal((byte)0x01, infoNever.PowerSaveActionRaw);
+        Assert.Equal((byte)0x02, infoNever.BatteryWarningRaw);
+
+        // Live-verified 0B05:193C (FW 32.92.02): Never / Dim (02) / 50% (05)
+        var liveReply = Convert.FromHexString("0012010000000AFF0201056406".PadRight(130, '0'));
+        var infoLive = BatteryStatus.ParseInfo(liveReply);
+        Assert.Equal((byte)0xFF, infoLive.SleepTimerRaw);
+        Assert.Equal((byte)0x02, infoLive.PowerSaveActionRaw);
+        Assert.Equal((byte)0x05, infoLive.BatteryWarningRaw);
+
+        // Live-verified 0B05:193C: Never / Off (00) / Never (00)
+        var offReply = Convert.FromHexString("0012010000000AFF0001006406".PadRight(130, '0'));
+        var infoOff = BatteryStatus.ParseInfo(offReply);
+        Assert.Equal((byte)0xFF, infoOff.SleepTimerRaw);
+        Assert.Equal((byte)0x00, infoOff.PowerSaveActionRaw);
+        Assert.Equal((byte)0x00, infoOff.BatteryWarningRaw);
     }
 
     [Fact]
@@ -132,6 +150,8 @@ public class StatusTests
         Assert.Equal(0, Program.ShowStatus(transport, StatusQuery.Battery, output));
         Assert.DoesNotContain("Profile", output.ToString());
         Assert.DoesNotContain("Sleep", output.ToString());
+        Assert.DoesNotContain("Power Save", output.ToString());
+        Assert.DoesNotContain("Battery Warning", output.ToString());
         Assert.Equal(2, transport.Requests.Count);
     }
 

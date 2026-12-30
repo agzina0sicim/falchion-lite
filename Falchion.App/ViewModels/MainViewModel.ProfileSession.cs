@@ -17,6 +17,8 @@ public sealed partial class MainViewModel
     private void ResetSessionState()
     {
         _lastSyncedSleepRaw = null;
+        _lastSyncedPowerSaveRaw = null;
+        _lastSyncedBatteryWarningRaw = null;
 
         foreach (var key in Keys)
             key.CurrentTargetCode = VerifiedCommands.TargetDefault;
@@ -57,8 +59,18 @@ public sealed partial class MainViewModel
         var report = command.CopyReport65();
         if (!succeeded)
         {
-            if (report[2] == 0x38)
-                _lastSyncedSleepRaw = null;
+            switch (report[2])
+            {
+                case 0x38:
+                    _lastSyncedSleepRaw = null;
+                    break;
+                case 0x39:
+                    _lastSyncedPowerSaveRaw = null;
+                    break;
+                case 0x3A:
+                    _lastSyncedBatteryWarningRaw = null;
+                    break;
+            }
             return null;
         }
 
@@ -75,9 +87,11 @@ public sealed partial class MainViewModel
                 break;
             case 0x39:
                 SelectedPowerSaveAction = PowerSaveActions.First(a => (byte)a.Value == report[5]);
+                _lastSyncedPowerSaveRaw = null;
                 break;
             case 0x3A:
                 SelectedBatteryWarning = BatteryWarnings.First(w => (byte)w.Value == report[5]);
+                _lastSyncedBatteryWarningRaw = null;
                 break;
             case 0x2C:
                 RecordLighting(report);

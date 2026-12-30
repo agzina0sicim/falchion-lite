@@ -39,8 +39,13 @@ public class CommandTransportTests
         Assert.True(sleepRes.EchoMatched);
         Assert.True(sleepRes.CommitEchoMatched);
 
+        mock.Execute(VerifiedCommands.SetPowerSaveActionCommand(PowerSaveAction.DimKeyboardLeds));
+        mock.Execute(VerifiedCommands.SetBatteryWarningCommand(BatteryWarningPreset.Percent50));
+
         var bat = BatteryStatus.ParseInfo(mock.Query(StatusQuery.Battery));
         Assert.Equal((byte)0xFF, bat.SleepTimerRaw);
+        Assert.Equal((byte)0x02, bat.PowerSaveActionRaw);
+        Assert.Equal((byte)0x05, bat.BatteryWarningRaw);
 
         mock.Execute(VerifiedCommands.RemapActionCommand(VerifiedCommands.KeyA, VerifiedCommands.KeyB));
         mock.Execute(VerifiedCommands.RemapActionCommand(VerifiedCommands.TouchTapMiddle, VerifiedCommands.TargetMediaPlayPause));
@@ -48,6 +53,8 @@ public class CommandTransportTests
 
         var state = mock.GetStateSnapshot();
         Assert.Equal(SleepTimerPreset.Never, state.SleepTimer);
+        Assert.Equal(PowerSaveAction.DimKeyboardLeds, state.PowerSaveAction);
+        Assert.Equal(BatteryWarningPreset.Percent50, state.BatteryWarning);
         Assert.Equal(VerifiedCommands.KeyB, state.KeyTargetOverrides["A"]);
         Assert.Equal(VerifiedCommands.TargetMediaPlayPause, state.TouchBindings[VerifiedCommands.TouchTapMiddle]);
         Assert.Equal(75, state.Lighting.BrightnessPercent);
@@ -63,7 +70,7 @@ public class CommandTransportTests
         mock.Execute(VerifiedCommands.SetLightingOffCommand());
         Assert.True(mock.GetStateSnapshot().Lighting.IsOff);
 
-        Assert.Equal(7, mock.History.Count);
+        Assert.Equal(9, mock.History.Count);
     }
 
     [Fact]
