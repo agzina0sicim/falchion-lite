@@ -4,476 +4,516 @@
              x:Class="Falchion.App.Views.LogInfoView"
              x:DataType="vm:MainViewModel">
   <ScrollViewer>
-    <StackPanel Spacing="26" Margin="0,0,8,0">
-      <!-- Minimal Header -->
+    <StackPanel Spacing="20" Margin="0,0,10,16">
+      <!-- Header -->
       <TextBlock Classes="page-title" Text="{Binding L[Info_Title]}" />
 
-      <!-- Minimal Key-Value Overview -->
-      <StackPanel>
-        <Grid ColumnDefinitions="190,*" Margin="0,12">
-          <TextBlock Classes="muted" Text="{Binding L[Info_Model]}" />
-          <TextBlock Grid.Column="1" FontSize="13.5" Text="ROG Falchion (DE-ISO)" />
-        </Grid>
-        <Border Classes="divider" />
+      <!-- Top Row: Device/Version Card + Preferences Card -->
+      <Grid ColumnDefinitions="1*,1.15*" ColumnSpacing="20">
+        <!-- Device & Version Card -->
+        <Border Classes="card" Padding="22,20">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="section-title" Margin="0,0,0,4" Text="{Binding L[Power_Device]}" />
 
-        <Grid ColumnDefinitions="190,*" Margin="0,12">
-          <TextBlock Classes="muted" Text="{Binding L[Info_Connection]}" />
-          <TextBlock Grid.Column="1" FontSize="13.5" Text="{Binding ConnectionDetailText}" />
-        </Grid>
-        <Border Classes="divider" />
+            <Grid ColumnDefinitions="130,*" Margin="0,8">
+              <TextBlock Classes="muted" Text="{Binding L[Info_Model]}" />
+              <TextBlock Grid.Column="1" FontSize="13" FontWeight="Medium" Text="ROG Falchion (DE-ISO)" />
+            </Grid>
+            <Border Classes="divider" />
 
-        <Grid ColumnDefinitions="190,*" Margin="0,12">
-          <TextBlock Classes="muted" Text="{Binding L[Info_Firmware]}" />
-          <TextBlock Grid.Column="1" FontSize="13.5" Text="{Binding FirmwareVersion}" />
-        </Grid>
-        <Border Classes="divider" />
+            <Grid ColumnDefinitions="130,*" Margin="0,8">
+              <TextBlock Classes="muted" Text="{Binding L[Info_Connection]}" />
+              <TextBlock Grid.Column="1" FontSize="13" Text="{Binding ConnectionDetailText}" />
+            </Grid>
+            <Border Classes="divider" />
 
-        <Grid ColumnDefinitions="190,*" Margin="0,12">
-          <TextBlock Classes="muted" Text="{Binding L[Info_Battery]}" />
-          <TextBlock Grid.Column="1" FontSize="13.5" Text="{Binding BatteryHeroText}" />
-        </Grid>
-        <Border Classes="divider" />
+            <Grid ColumnDefinitions="130,*" Margin="0,8">
+              <TextBlock Classes="muted" Text="{Binding L[Info_Firmware]}" />
+              <TextBlock Grid.Column="1" FontSize="13" Classes="mono" Text="{Binding FirmwareVersion}" />
+            </Grid>
+            <Border Classes="divider" />
 
-        <Grid ColumnDefinitions="190,*" Margin="0,12">
-          <TextBlock Classes="muted" Text="{Binding L[Info_Version]}" />
-          <TextBlock Grid.Column="1" Classes="mono" FontSize="13" Text="{Binding AppVersionText}" />
-        </Grid>
-      </StackPanel>
+            <Grid ColumnDefinitions="130,*" Margin="0,8">
+              <TextBlock Classes="muted" Text="{Binding L[Info_Battery]}" />
+              <TextBlock Grid.Column="1" FontSize="13" Text="{Binding BatteryHeroText}" />
+            </Grid>
+            <Border Classes="divider" />
 
-      <Border Classes="divider" />
-
-      <!-- GitHub Releases Auto-Updater -->
-      <StackPanel Spacing="12">
-        <TextBlock Classes="label" Text="{Binding L[Info_Updates]}" />
-
-        <TextBlock FontSize="13"
-                   Foreground="{StaticResource TextSecondaryBrush}"
-                   Classes.update-available="{Binding IsUpdateAvailable}"
-                   Classes.update-error="{Binding IsUpdateStatusError}"
-                   TextWrapping="Wrap"
-                   Text="{Binding UpdateStatusText}" />
-
-        <Border IsVisible="{Binding HasReleaseNotes}"
-                Background="{StaticResource BgSurfaceBrush}"
-                BorderBrush="{StaticResource DividerBrush}"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="14,10"
-                MaxWidth="640"
-                HorizontalAlignment="Left">
-          <StackPanel Spacing="4">
-            <TextBlock Classes="subtle" Text="{Binding L[Info_ReleaseNotes]}" />
-            <TextBlock FontSize="12"
-                       Foreground="{StaticResource TextSecondaryBrush}"
-                       TextWrapping="Wrap"
-                       Text="{Binding ReleaseNotesText}" />
+            <Grid ColumnDefinitions="130,*" Margin="0,8">
+              <TextBlock Classes="muted" Text="{Binding L[Info_Version]}" />
+              <TextBlock Grid.Column="1" Classes="mono" FontSize="12.5" Text="{Binding AppVersionText}" />
+            </Grid>
           </StackPanel>
         </Border>
 
-        <ProgressBar Minimum="0" Maximum="100"
-                     Value="{Binding UpdateDownloadProgress}"
-                     IsVisible="{Binding IsDownloadingUpdate}"
-                     Height="5" CornerRadius="3"
-                     MaxWidth="420" HorizontalAlignment="Left" />
+        <!-- Preferences Card (Appearance directly above Language) -->
+        <Border Grid.Column="1" Classes="card" Padding="22,20">
+          <StackPanel Spacing="14">
+            <TextBlock Classes="section-title" Text="{Binding L[Info_Preferences]}" />
 
-        <StackPanel Orientation="Horizontal" Spacing="10">
-          <Button Classes="secondary"
-                  Content="{Binding L[Info_CheckUpdates]}"
-                  Command="{Binding CheckForUpdatesCommand}" />
-          <Button Classes="primary"
-                  IsVisible="{Binding IsUpdateAvailable}"
-                  Content="{Binding L[Info_InstallUpdate]}"
-                  Command="{Binding InstallUpdateCommand}" />
-          <Button Classes="secondary"
-                  IsVisible="{Binding IsDownloadingUpdate}"
-                  Content="{Binding L[Common_Cancel]}"
-                  Command="{Binding CancelUpdateDownloadCommand}" />
-          <Button Classes="ghost"
-                  IsVisible="{Binding IsUpdateAvailable}"
-                  Content="{Binding L[Info_SkipVersion]}"
-                  Command="{Binding SkipAvailableUpdateCommand}" />
-          <Button Classes="ghost"
-                  Content="{Binding L[Info_OpenRelease]}"
-                  Command="{Binding OpenUpdateReleasePageCommand}" />
-        </StackPanel>
-
-        <Grid ColumnDefinitions="190,*" Margin="0,2,0,0">
-          <TextBlock Classes="subtle" Text="{Binding L[Info_LastUpdateCheck]}" />
-          <TextBlock Grid.Column="1" Classes="mono" FontSize="11.5"
-                     Foreground="{StaticResource TextSecondaryBrush}"
-                     Text="{Binding LastUpdateCheckText}" />
-        </Grid>
-
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,2,0,0">
-          <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
-                     VerticalAlignment="Center"
-                     Text="{Binding L[Info_AutoCheckUpdates]}" />
-          <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                        IsChecked="{Binding AutoCheckUpdates}" />
-        </Grid>
-      </StackPanel>
-
-      <Border Classes="divider" />
-
-      <!-- General Preferences -->
-      <StackPanel Spacing="12">
-        <TextBlock Classes="label" Text="{Binding L[Info_Preferences]}" />
-
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-          <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
-                     VerticalAlignment="Center"
-                     Text="{Binding L[Info_Language]}" />
-          <Border Grid.Column="1" Classes="segmented" Width="130">
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
-              <Button Classes="seg-btn"
-                      Classes.active="{Binding IsEnglish}"
-                      Content="EN"
-                      Command="{Binding SetLanguageCommand}"
-                      CommandParameter="en" />
-              <Button Grid.Column="1" Classes="seg-btn"
-                      Classes.active="{Binding IsGerman}"
-                      Content="DE"
-                      Command="{Binding SetLanguageCommand}"
-                      CommandParameter="de" />
-            </Grid>
-          </Border>
-        </Grid>
-
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-          <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
-                     VerticalAlignment="Center"
-                     Text="{Binding L[Info_RememberWindow]}" />
-          <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                        IsChecked="{Binding RememberWindowState}" />
-        </Grid>
-
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-          <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
-                     VerticalAlignment="Center"
-                     Text="{Binding L[Info_CrashLog]}" />
-          <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                        IsChecked="{Binding CrashLogEnabled}" />
-        </Grid>
-
-        <StackPanel Orientation="Horizontal" Spacing="10">
-          <Button Classes="secondary"
-                  Content="{Binding L[Info_OpenDataFolder]}"
-                  Command="{Binding OpenDataFolderCommand}" />
-          <Button Classes="secondary"
-                  Content="{Binding L[Info_BackupExport]}"
-                  Click="OnExportBackupClick" />
-          <Button Classes="secondary"
-                  Content="{Binding L[Info_BackupImport]}"
-                  Click="OnImportBackupClick" />
-        </StackPanel>
-      </StackPanel>
-
-      <Border Classes="divider" />
-
-      <!-- Collapsed Protocol & Diagnostics -->
-      <Expander IsExpanded="False">
-        <Expander.Header>
-          <TextBlock FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextMutedBrush}"
-                     Text="{Binding L[Info_Diagnostics]}" />
-        </Expander.Header>
-
-        <StackPanel Spacing="18" Margin="0,6,0,0">
-          <!-- Diagnostics Toolbar -->
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <Button Classes="secondary" Padding="12,6" FontSize="12"
-                    Content="{Binding L[Info_CopyDiagnostics]}"
-                    Click="OnCopyDiagnosticsClick" />
-            <Button Classes="secondary" Padding="12,6" FontSize="12"
-                    Content="{Binding L[Info_ExportReport]}"
-                    Click="OnExportReportClick" />
-            <Button Classes="secondary" Padding="12,6" FontSize="12"
-                    Content="{Binding L[Common_Scan]}"
-                    Command="{Binding ScanDevicesCommand}" />
-          </StackPanel>
-
-          <!-- Manual Roundtrip Self-Test (never automatic) -->
-          <Border Background="{StaticResource BgSurfaceBrush}"
-                  BorderBrush="{StaticResource DividerBrush}"
-                  BorderThickness="1"
-                  CornerRadius="8"
-                  Padding="14,12">
-            <StackPanel Spacing="10">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                <TextBlock Classes="label" VerticalAlignment="Center" Text="{Binding L[Diag_SelfTestTitle]}" />
-                <TextBlock Grid.Column="1" Classes="mono" FontSize="11" VerticalAlignment="Center"
-                           Foreground="{StaticResource TextMutedBrush}"
-                           Classes.status-ok="{Binding SelfTestOverallPassed}"
-                           Classes.err-text="{Binding SelfTestFailed}"
-                           Text="{Binding SelfTestStatusText}" />
-              </Grid>
-
-              <StackPanel Orientation="Horizontal" Spacing="10">
-                <Button Classes="secondary" Padding="12,6" FontSize="12"
-                        Content="{Binding L[Diag_SelfTestStageA]}"
-                        Command="{Binding RunStageASelfTestCommand}" />
-                <Button Classes="secondary" Padding="12,6" FontSize="12"
-                        Content="{Binding L[Diag_SelfTestStageB]}"
-                        Command="{Binding RequestStageBSelfTestCommand}" />
-              </StackPanel>
-
-              <!-- Explicit confirmation for Stage B (50 55 Commit Echo, wired 0B05:193C only) -->
-              <Border IsVisible="{Binding IsStageBConfirmVisible}"
-                      Background="#211B11"
-                      BorderBrush="#3E3018"
-                      BorderThickness="1"
-                      CornerRadius="6"
-                      Padding="12,8">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                  <TextBlock FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center"
-                             Foreground="{StaticResource TextPrimaryBrush}"
-                             Text="{Binding L[Diag_SelfTestStageBConfirm]}" />
-                  <Button Grid.Column="1" Classes="primary" Padding="10,4" FontSize="11.5"
-                          Content="{Binding L[Common_Confirm]}"
-                          Command="{Binding ConfirmStageBSelfTestCommand}" />
-                  <Button Grid.Column="2" Classes="ghost" Padding="8,4" FontSize="11.5"
-                          Content="{Binding L[Common_Cancel]}"
-                          Command="{Binding CancelStageBSelfTestCommand}" />
+            <!-- Appearance Segmented Control: Light / Dark / System -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+              <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                         VerticalAlignment="Center"
+                         Text="{Binding L[Info_Appearance]}" />
+              <Border Grid.Column="1" Classes="segmented" Width="228">
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="2">
+                  <Button Classes="seg-btn"
+                          Classes.active="{Binding IsThemeLight}"
+                          Padding="6,6"
+                          Content="{Binding L[Theme_Light]}"
+                          Command="{Binding SetThemeModeCommand}"
+                          CommandParameter="light" />
+                  <Button Grid.Column="1" Classes="seg-btn"
+                          Classes.active="{Binding IsThemeDark}"
+                          Padding="6,6"
+                          Content="{Binding L[Theme_Dark]}"
+                          Command="{Binding SetThemeModeCommand}"
+                          CommandParameter="dark" />
+                  <Button Grid.Column="2" Classes="seg-btn"
+                          Classes.active="{Binding IsThemeSystem}"
+                          Padding="6,6"
+                          Content="{Binding L[Theme_System]}"
+                          Command="{Binding SetThemeModeCommand}"
+                          CommandParameter="system" />
                 </Grid>
               </Border>
+            </Grid>
 
-              <ItemsControl ItemsSource="{Binding SelfTestSteps}" IsVisible="{Binding HasSelfTestResult}">
+            <!-- Language Segmented Control: EN / DE -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+              <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                         VerticalAlignment="Center"
+                         Text="{Binding L[Info_Language]}" />
+              <Border Grid.Column="1" Classes="segmented" Width="136">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
+                  <Button Classes="seg-btn"
+                          Classes.active="{Binding IsEnglish}"
+                          Content="EN"
+                          Command="{Binding SetLanguageCommand}"
+                          CommandParameter="en" />
+                  <Button Grid.Column="1" Classes="seg-btn"
+                          Classes.active="{Binding IsGerman}"
+                          Content="DE"
+                          Command="{Binding SetLanguageCommand}"
+                          CommandParameter="de" />
+                </Grid>
+              </Border>
+            </Grid>
+
+            <Border Classes="divider" />
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+              <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                         VerticalAlignment="Center" TextWrapping="Wrap"
+                         Text="{Binding L[Info_RememberWindow]}" />
+              <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
+                            IsChecked="{Binding RememberWindowState}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+              <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                         VerticalAlignment="Center" TextWrapping="Wrap"
+                         Text="{Binding L[Info_CrashLog]}" />
+              <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
+                            IsChecked="{Binding CrashLogEnabled}" />
+            </Grid>
+
+            <WrapPanel>
+              <Button Classes="secondary" Margin="0,0,8,6"
+                      Content="{Binding L[Info_OpenDataFolder]}"
+                      Command="{Binding OpenDataFolderCommand}" />
+              <Button Classes="secondary" Margin="0,0,8,6"
+                      Content="{Binding L[Info_BackupExport]}"
+                      Click="OnExportBackupClick" />
+              <Button Classes="secondary" Margin="0,0,0,6"
+                      Content="{Binding L[Info_BackupImport]}"
+                      Click="OnImportBackupClick" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- GitHub Releases Auto-Updater Card -->
+      <Border Classes="card" Padding="22,20">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="section-title" VerticalAlignment="Center" Text="{Binding L[Info_Updates]}" />
+            <TextBlock Grid.Column="1" Classes="mono" FontSize="11.5"
+                       Foreground="{DynamicResource TextSubtleBrush}"
+                       VerticalAlignment="Center"
+                       Text="{Binding LastUpdateCheckText}" />
+          </Grid>
+
+          <TextBlock FontSize="13"
+                     Foreground="{DynamicResource TextSecondaryBrush}"
+                     Classes.update-available="{Binding IsUpdateAvailable}"
+                     Classes.update-error="{Binding IsUpdateStatusError}"
+                     TextWrapping="Wrap"
+                     Text="{Binding UpdateStatusText}" />
+
+          <Border IsVisible="{Binding HasReleaseNotes}"
+                  Background="{DynamicResource InputBgBrush}"
+                  BorderBrush="{DynamicResource BorderDefaultBrush}"
+                  BorderThickness="1"
+                  CornerRadius="10"
+                  Padding="14,10"
+                  MaxWidth="720"
+                  HorizontalAlignment="Left">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="subtle" Text="{Binding L[Info_ReleaseNotes]}" />
+              <TextBlock FontSize="12"
+                         Foreground="{DynamicResource TextSecondaryBrush}"
+                         TextWrapping="Wrap"
+                         Text="{Binding ReleaseNotesText}" />
+            </StackPanel>
+          </Border>
+
+          <ProgressBar Minimum="0" Maximum="100"
+                       Value="{Binding UpdateDownloadProgress}"
+                       IsVisible="{Binding IsDownloadingUpdate}"
+                       Height="6" CornerRadius="3"
+                       MaxWidth="420" HorizontalAlignment="Left" />
+
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <WrapPanel VerticalAlignment="Center">
+              <Button Classes="secondary" Margin="0,0,8,0"
+                      Content="{Binding L[Info_CheckUpdates]}"
+                      Command="{Binding CheckForUpdatesCommand}" />
+              <Button Classes="primary" Margin="0,0,8,0"
+                      IsVisible="{Binding IsUpdateAvailable}"
+                      Content="{Binding L[Info_InstallUpdate]}"
+                      Command="{Binding InstallUpdateCommand}" />
+              <Button Classes="secondary" Margin="0,0,8,0"
+                      IsVisible="{Binding IsDownloadingUpdate}"
+                      Content="{Binding L[Common_Cancel]}"
+                      Command="{Binding CancelUpdateDownloadCommand}" />
+              <Button Classes="ghost" Margin="0,0,8,0"
+                      IsVisible="{Binding IsUpdateAvailable}"
+                      Content="{Binding L[Info_SkipVersion]}"
+                      Command="{Binding SkipAvailableUpdateCommand}" />
+              <Button Classes="ghost"
+                      Content="{Binding L[Info_OpenRelease]}"
+                      Command="{Binding OpenUpdateReleasePageCommand}" />
+            </WrapPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+              <TextBlock FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                         VerticalAlignment="Center"
+                         Text="{Binding L[Info_AutoCheckUpdates]}" />
+              <ToggleSwitch OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
+                            IsChecked="{Binding AutoCheckUpdates}" />
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Collapsed Protocol & Diagnostics Card -->
+      <Border Classes="card" Padding="22,12">
+        <Expander IsExpanded="False">
+          <Expander.Header>
+            <TextBlock FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"
+                       Text="{Binding L[Info_Diagnostics]}" />
+          </Expander.Header>
+
+          <StackPanel Spacing="18" Margin="0,6,0,8">
+            <!-- Diagnostics Toolbar -->
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Classes="secondary" Padding="12,6" FontSize="12"
+                      Content="{Binding L[Info_CopyDiagnostics]}"
+                      Click="OnCopyDiagnosticsClick" />
+              <Button Classes="secondary" Padding="12,6" FontSize="12"
+                      Content="{Binding L[Info_ExportReport]}"
+                      Click="OnExportReportClick" />
+              <Button Classes="secondary" Padding="12,6" FontSize="12"
+                      Content="{Binding L[Common_Scan]}"
+                      Command="{Binding ScanDevicesCommand}" />
+            </StackPanel>
+
+            <!-- Manual Roundtrip Self-Test (never automatic) -->
+            <Border Background="{DynamicResource InputBgBrush}"
+                    BorderBrush="{DynamicResource BorderDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="16,14">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <TextBlock Classes="label" VerticalAlignment="Center" Text="{Binding L[Diag_SelfTestTitle]}" />
+                  <TextBlock Grid.Column="1" Classes="mono" FontSize="11" VerticalAlignment="Center"
+                             Foreground="{DynamicResource TextMutedBrush}"
+                             Classes.status-ok="{Binding SelfTestOverallPassed}"
+                             Classes.err-text="{Binding SelfTestFailed}"
+                             Text="{Binding SelfTestStatusText}" />
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="secondary" Padding="12,6" FontSize="12"
+                          Content="{Binding L[Diag_SelfTestStageA]}"
+                          Command="{Binding RunStageASelfTestCommand}" />
+                  <Button Classes="secondary" Padding="12,6" FontSize="12"
+                          Content="{Binding L[Diag_SelfTestStageB]}"
+                          Command="{Binding RequestStageBSelfTestCommand}" />
+                </StackPanel>
+
+                <!-- Explicit confirmation for Stage B -->
+                <Border IsVisible="{Binding IsStageBConfirmVisible}"
+                        Background="{DynamicResource WarningSoftBrush}"
+                        BorderBrush="{DynamicResource WarningBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="12,8">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <TextBlock FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               Text="{Binding L[Diag_SelfTestStageBConfirm]}" />
+                    <Button Grid.Column="1" Classes="primary" Padding="10,4" FontSize="11.5"
+                            Content="{Binding L[Common_Confirm]}"
+                            Command="{Binding ConfirmStageBSelfTestCommand}" />
+                    <Button Grid.Column="2" Classes="ghost" Padding="8,4" FontSize="11.5"
+                            Content="{Binding L[Common_Cancel]}"
+                            Command="{Binding CancelStageBSelfTestCommand}" />
+                  </Grid>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding SelfTestSteps}" IsVisible="{Binding HasSelfTestResult}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SelfTestStepDisplayItem">
+                      <StackPanel Margin="0,2,0,4" Spacing="2">
+                        <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="10">
+                          <TextBlock Classes="mono" FontSize="11"
+                                     Foreground="{DynamicResource SuccessBrush}"
+                                     Classes.err-text="{Binding !Passed}"
+                                     Text="{Binding StatusBadge}" />
+                          <TextBlock Grid.Column="1" FontSize="11.5" FontWeight="Medium"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"
+                                     Text="{Binding Title}" />
+                          <TextBlock Grid.Column="2" Classes="mono" FontSize="11"
+                                     Foreground="{DynamicResource TextSubtleBrush}"
+                                     Text="{Binding TimingText}" />
+                          <TextBlock Grid.Column="3" FontSize="11" TextWrapping="Wrap"
+                                     Foreground="{DynamicResource TextSecondaryBrush}"
+                                     Text="{Binding Detail}" />
+                        </Grid>
+                        <TextBlock FontSize="11" Foreground="{DynamicResource DangerTextBrush}"
+                                   TextWrapping="Wrap"
+                                   IsVisible="{Binding HasError}"
+                                   Text="{Binding ErrorText}" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Classes="subtle" FontSize="10.5" TextWrapping="Wrap"
+                           Text="{Binding L[Diag_SelfTestRefHint]}" />
+              </StackPanel>
+            </Border>
+
+            <!-- Read-only Interface Diagnostics -->
+            <Grid ColumnDefinitions="190,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                  RowSpacing="8">
+              <TextBlock Classes="subtle" Text="VID:PID" />
+              <TextBlock Grid.Column="1" Classes="mono" Foreground="{DynamicResource TextSecondaryBrush}"
+                         Text="{Binding DevicePidText}" />
+
+              <TextBlock Grid.Row="1" Classes="subtle" Text="Interface / Usage" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono" Foreground="{DynamicResource TextSecondaryBrush}"
+                         Text="MI_01 / 0xFF00" />
+
+              <TextBlock Grid.Row="2" Classes="subtle" Text="Report Size" />
+              <TextBlock Grid.Row="2" Grid.Column="1" Classes="mono" Foreground="{DynamicResource TextSecondaryBrush}"
+                         Text="65 / 65 Bytes" />
+
+              <TextBlock Grid.Row="3" Classes="subtle" Text="Transport" />
+              <TextBlock Grid.Row="3" Grid.Column="1" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                         Text="{Binding TransportDetailText}" />
+
+              <TextBlock Grid.Row="4" Classes="subtle" Text="{Binding L[Info_BatteryGaugeRaw]}" />
+              <TextBlock Grid.Row="4" Grid.Column="1" Classes="mono" Foreground="{DynamicResource TextSecondaryBrush}"
+                         Text="{Binding BatteryGaugeRawText}" />
+
+              <TextBlock Grid.Row="5" Classes="subtle" Text="{Binding L[Info_ChargeFlagRaw]}" />
+              <TextBlock Grid.Row="5" Grid.Column="1" Classes="mono" Foreground="{DynamicResource TextSecondaryBrush}"
+                         Text="{Binding ChargeFlagRawText}" />
+
+              <TextBlock Grid.Row="6" Classes="subtle" Text="{Binding L[Info_SleepRaw]}" />
+              <TextBlock Grid.Row="6" Grid.Column="1" Classes="mono" Foreground="{DynamicResource TextSecondaryBrush}"
+                         Text="{Binding SleepTimerRawHex}" />
+
+              <TextBlock Grid.Row="7" Classes="subtle" Text="{Binding L[Info_LastUpdated]}" />
+              <TextBlock Grid.Row="7" Grid.Column="1" Classes="mono" Foreground="{DynamicResource TextSecondaryBrush}"
+                         Text="{Binding LastUpdatedText}" />
+
+              <TextBlock Grid.Row="8" Classes="subtle" Text="{Binding L[Info_StatusError]}" />
+              <TextBlock Grid.Row="8" Grid.Column="1" FontSize="12" TextWrapping="Wrap"
+                         Foreground="{DynamicResource TextSecondaryBrush}"
+                         Classes.err-text="{Binding HasStatusError}"
+                         Text="{Binding StatusErrorDisplay}" />
+
+              <TextBlock Grid.Row="9" Classes="subtle" Text="{Binding L[Info_AutostartRegistry]}" />
+              <TextBlock Grid.Row="9" Grid.Column="1" Classes="mono" FontSize="11" TextWrapping="Wrap"
+                         Foreground="{DynamicResource TextSecondaryBrush}"
+                         Text="{Binding AutostartEntrySummary}" />
+
+              <TextBlock Grid.Row="10" Classes="subtle" Text="{Binding L[Info_Conflicts]}" />
+              <TextBlock Grid.Row="10" Grid.Column="1" FontSize="12" TextWrapping="Wrap"
+                         Foreground="{DynamicResource TextSecondaryBrush}"
+                         Classes.warn-text="{Binding HasConflictingProcesses}"
+                         Text="{Binding ConflictingProcessesText}" />
+
+              <TextBlock Grid.Row="11" Classes="subtle" Text="{Binding L[Info_CrashLogStatus]}" />
+              <StackPanel Grid.Row="11" Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                <TextBlock Classes="mono" FontSize="11.5" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="{Binding CrashLogSummaryText}" />
+                <Button Classes="ghost" Padding="8,2" FontSize="11"
+                        IsVisible="{Binding HasCrashLogEntries}"
+                        Content="{Binding L[Info_CrashLogOpen]}"
+                        Command="{Binding OpenCrashLogCommand}" />
+                <Button Classes="ghost" Padding="8,2" FontSize="11"
+                        IsVisible="{Binding HasCrashLogEntries}"
+                        Content="{Binding L[Info_CrashLogClear]}"
+                        Command="{Binding ClearCrashLogCommand}" />
+              </StackPanel>
+            </Grid>
+
+            <!-- Detected 0B05 Devices -->
+            <StackPanel Spacing="8">
+              <TextBlock Classes="label" Text="{Binding L[Info_DetectedDevices]}" />
+              <TextBlock Classes="subtle"
+                         IsVisible="{Binding !HasDetectedDevices}"
+                         Text="—" />
+              <ItemsControl ItemsSource="{Binding DetectedDevices}" IsVisible="{Binding HasDetectedDevices}">
                 <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:SelfTestStepDisplayItem">
-                    <StackPanel Margin="0,2,0,4" Spacing="2">
-                      <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="10">
-                        <TextBlock Classes="mono" FontSize="11"
-                                   Foreground="{StaticResource SuccessBrush}"
-                                   Classes.err-text="{Binding !Passed}"
-                                   Text="{Binding StatusBadge}" />
-                        <TextBlock Grid.Column="1" FontSize="11.5" FontWeight="Medium"
-                                   Foreground="{StaticResource TextPrimaryBrush}"
-                                   Text="{Binding Title}" />
-                        <TextBlock Grid.Column="2" Classes="mono" FontSize="11"
-                                   Foreground="{StaticResource TextSubtleBrush}"
-                                   Text="{Binding TimingText}" />
-                        <TextBlock Grid.Column="3" FontSize="11" TextWrapping="Wrap"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                   Text="{Binding Detail}" />
-                      </Grid>
-                      <TextBlock FontSize="11" Foreground="{StaticResource DangerBrush}"
+                  <DataTemplate x:DataType="vm:HidDeviceDisplayItem">
+                    <StackPanel Margin="0,0,0,6">
+                      <TextBlock Classes="mono" FontSize="11.5"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 Classes.status-ok="{Binding IsStatusInterface}"
+                                 Classes.err-text="{Binding HasError}"
+                                 Text="{Binding Title}" />
+                      <TextBlock Classes="mono" FontSize="10.5"
+                                 Foreground="{DynamicResource TextSubtleBrush}"
                                  TextWrapping="Wrap"
-                                 IsVisible="{Binding HasError}"
-                                 Text="{Binding ErrorText}" />
+                                 Text="{Binding Detail}" />
                     </StackPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-
-              <TextBlock Classes="subtle" FontSize="10.5" TextWrapping="Wrap"
-                         Text="{Binding L[Diag_SelfTestRefHint]}" />
             </StackPanel>
-          </Border>
 
-          <!-- Read-only Interface Diagnostics -->
-          <Grid ColumnDefinitions="190,*"
-                RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-                RowSpacing="8">
-            <TextBlock Classes="subtle" Text="VID:PID" />
-            <TextBlock Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
-                       Text="{Binding DevicePidText}" />
+            <Border Classes="divider" />
 
-            <TextBlock Grid.Row="1" Classes="subtle" Text="Interface / Usage" />
-            <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
-                       Text="MI_01 / 0xFF00" />
+            <!-- Command Log -->
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                <TextBlock Classes="label" VerticalAlignment="Center">
+                  <Run Text="{Binding L[Info_CommandLog]}" />
+                  <Run Text=" (" />
+                  <Run Text="{Binding LogCount}" />
+                  <Run Text=")" />
+                </TextBlock>
+                <CheckBox Grid.Column="1" FontSize="11.5"
+                          Content="{Binding L[Info_ErrorsOnly]}"
+                          IsChecked="{Binding ErrorsOnlyLogFilter}" />
+                <Button Grid.Column="2" Classes="ghost" Padding="10,4" FontSize="12"
+                        Content="{Binding L[Common_Clear]}"
+                        Command="{Binding ClearLogCommand}" />
+              </Grid>
 
-            <TextBlock Grid.Row="2" Classes="subtle" Text="Report Size" />
-            <TextBlock Grid.Row="2" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
-                       Text="65 / 65 Bytes" />
+              <TextBlock Classes="subtle"
+                         IsVisible="{Binding !HasFilteredLogEntries}"
+                         Text="{Binding L[Info_NoEntries]}" />
 
-            <TextBlock Grid.Row="3" Classes="subtle" Text="Transport" />
-            <TextBlock Grid.Row="3" Grid.Column="1" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
-                       Text="{Binding TransportDetailText}" />
+              <ItemsControl ItemsSource="{Binding FilteredLogEntries}" IsVisible="{Binding HasFilteredLogEntries}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:LogEntryViewModel">
+                    <StackPanel Margin="0,0,0,10">
+                      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
+                        <TextBlock Classes="mono" FontSize="11" Foreground="{DynamicResource TextSubtleBrush}"
+                                   Text="{Binding Timestamp}" />
+                        <TextBlock Grid.Column="1" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Classes="mono" FontSize="10.5"
+                                   Foreground="{DynamicResource TextSubtleBrush}"
+                                   IsVisible="{Binding HasTiming}"
+                                   Text="{Binding TimingSummary}" />
+                        <TextBlock Grid.Column="3" FontSize="11" Foreground="{DynamicResource SuccessBrush}"
+                                   Classes.err-text="{Binding !IsSuccess}"
+                                   Text="{Binding EchoSummary}" />
+                        <TextBlock Grid.Column="4" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"
+                                   Text="{Binding CommitSummary}" />
+                      </Grid>
 
-            <TextBlock Grid.Row="4" Classes="subtle" Text="{Binding L[Info_BatteryGaugeRaw]}" />
-            <TextBlock Grid.Row="4" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
-                       Text="{Binding BatteryGaugeRawText}" />
+                      <Button Classes="hex-btn" Click="OnCopySentHexClick">
+                        <TextBlock Classes="mono" FontSize="10.5" Foreground="{DynamicResource TextSubtleBrush}"
+                                   TextWrapping="Wrap">
+                          <Run Text="TX  " />
+                          <Run Text="{Binding HexPayloadGrouped}" />
+                        </TextBlock>
+                      </Button>
 
-            <TextBlock Grid.Row="5" Classes="subtle" Text="{Binding L[Info_ChargeFlagRaw]}" />
-            <TextBlock Grid.Row="5" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
-                       Text="{Binding ChargeFlagRawText}" />
+                      <Button Classes="hex-btn" Click="OnCopyResponseHexClick"
+                              IsVisible="{Binding HasResponseHex}">
+                        <TextBlock Classes="mono" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}"
+                                   TextWrapping="Wrap">
+                          <Run Text="RX  " />
+                          <Run Text="{Binding ResponseHexGrouped}" />
+                        </TextBlock>
+                      </Button>
 
-            <TextBlock Grid.Row="6" Classes="subtle" Text="{Binding L[Info_SleepRaw]}" />
-            <TextBlock Grid.Row="6" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
-                       Text="{Binding SleepTimerRawHex}" />
+                      <Button Classes="hex-btn" Click="OnCopyCommitHexClick"
+                              IsVisible="{Binding HasCommitResponseHex}">
+                        <TextBlock Classes="mono" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}"
+                                   TextWrapping="Wrap">
+                          <Run Text="CRX " />
+                          <Run Text="{Binding CommitResponseHexGrouped}" />
+                        </TextBlock>
+                      </Button>
 
-            <TextBlock Grid.Row="7" Classes="subtle" Text="{Binding L[Info_LastUpdated]}" />
-            <TextBlock Grid.Row="7" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
-                       Text="{Binding LastUpdatedText}" />
-
-            <TextBlock Grid.Row="8" Classes="subtle" Text="{Binding L[Info_StatusError]}" />
-            <TextBlock Grid.Row="8" Grid.Column="1" FontSize="12" TextWrapping="Wrap"
-                       Foreground="{StaticResource TextSecondaryBrush}"
-                       Classes.err-text="{Binding HasStatusError}"
-                       Text="{Binding StatusErrorDisplay}" />
-
-            <TextBlock Grid.Row="9" Classes="subtle" Text="{Binding L[Info_AutostartRegistry]}" />
-            <TextBlock Grid.Row="9" Grid.Column="1" Classes="mono" FontSize="11" TextWrapping="Wrap"
-                       Foreground="{StaticResource TextSecondaryBrush}"
-                       Text="{Binding AutostartEntrySummary}" />
-
-            <TextBlock Grid.Row="10" Classes="subtle" Text="{Binding L[Info_Conflicts]}" />
-            <TextBlock Grid.Row="10" Grid.Column="1" FontSize="12" TextWrapping="Wrap"
-                       Foreground="{StaticResource TextSecondaryBrush}"
-                       Classes.warn-text="{Binding HasConflictingProcesses}"
-                       Text="{Binding ConflictingProcessesText}" />
-
-            <TextBlock Grid.Row="11" Classes="subtle" Text="{Binding L[Info_CrashLogStatus]}" />
-            <StackPanel Grid.Row="11" Grid.Column="1" Orientation="Horizontal" Spacing="10">
-              <TextBlock Classes="mono" FontSize="11.5" VerticalAlignment="Center"
-                         Foreground="{StaticResource TextSecondaryBrush}"
-                         Text="{Binding CrashLogSummaryText}" />
-              <Button Classes="ghost" Padding="8,2" FontSize="11"
-                      IsVisible="{Binding HasCrashLogEntries}"
-                      Content="{Binding L[Info_CrashLogOpen]}"
-                      Command="{Binding OpenCrashLogCommand}" />
-              <Button Classes="ghost" Padding="8,2" FontSize="11"
-                      IsVisible="{Binding HasCrashLogEntries}"
-                      Content="{Binding L[Info_CrashLogClear]}"
-                      Command="{Binding ClearCrashLogCommand}" />
+                      <TextBlock FontSize="11" Foreground="{DynamicResource DangerTextBrush}"
+                                 Margin="0,2,0,0"
+                                 IsVisible="{Binding HasError}" Text="{Binding Error}" />
+                      <Border Classes="divider" Margin="0,8,0,0" Opacity="0.6" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
             </StackPanel>
-          </Grid>
-
-          <!-- Detected 0B05 Devices -->
-          <StackPanel Spacing="8">
-            <TextBlock Classes="label" Text="{Binding L[Info_DetectedDevices]}" />
-            <TextBlock Classes="subtle"
-                       IsVisible="{Binding !HasDetectedDevices}"
-                       Text="—" />
-            <ItemsControl ItemsSource="{Binding DetectedDevices}" IsVisible="{Binding HasDetectedDevices}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:HidDeviceDisplayItem">
-                  <StackPanel Margin="0,0,0,6">
-                    <TextBlock Classes="mono" FontSize="11.5"
-                               Foreground="{StaticResource TextSecondaryBrush}"
-                               Classes.status-ok="{Binding IsStatusInterface}"
-                               Classes.err-text="{Binding HasError}"
-                               Text="{Binding Title}" />
-                    <TextBlock Classes="mono" FontSize="10.5"
-                               Foreground="{StaticResource TextSubtleBrush}"
-                               TextWrapping="Wrap"
-                               Text="{Binding Detail}" />
-                  </StackPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
           </StackPanel>
-
-          <Border Classes="divider" />
-
-          <!-- Command Log -->
-          <StackPanel Spacing="10">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-              <TextBlock Classes="label" VerticalAlignment="Center">
-                <Run Text="{Binding L[Info_CommandLog]}" />
-                <Run Text=" (" />
-                <Run Text="{Binding LogCount}" />
-                <Run Text=")" />
-              </TextBlock>
-              <CheckBox Grid.Column="1" FontSize="11.5"
-                        Foreground="{StaticResource TextSecondaryBrush}"
-                        Content="{Binding L[Info_ErrorsOnly]}"
-                        IsChecked="{Binding ErrorsOnlyLogFilter}" />
-              <Button Grid.Column="2" Classes="ghost" Padding="10,4" FontSize="12"
-                      Content="{Binding L[Common_Clear]}"
-                      Command="{Binding ClearLogCommand}" />
-            </Grid>
-
-            <TextBlock Classes="subtle"
-                       IsVisible="{Binding !HasFilteredLogEntries}"
-                       Text="{Binding L[Info_NoEntries]}" />
-
-            <ItemsControl ItemsSource="{Binding FilteredLogEntries}" IsVisible="{Binding HasFilteredLogEntries}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:LogEntryViewModel">
-                  <StackPanel Margin="0,0,0,10">
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
-                      <TextBlock Classes="mono" FontSize="11" Foreground="{StaticResource TextSubtleBrush}"
-                                 Text="{Binding Timestamp}" />
-                      <TextBlock Grid.Column="1" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}"
-                                 Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Grid.Column="2" Classes="mono" FontSize="10.5"
-                                 Foreground="{StaticResource TextSubtleBrush}"
-                                 IsVisible="{Binding HasTiming}"
-                                 Text="{Binding TimingSummary}" />
-                      <TextBlock Grid.Column="3" FontSize="11" Foreground="{StaticResource SuccessBrush}"
-                                 Classes.err-text="{Binding !IsSuccess}"
-                                 Text="{Binding EchoSummary}" />
-                      <TextBlock Grid.Column="4" FontSize="11" Foreground="{StaticResource TextMutedBrush}"
-                                 Text="{Binding CommitSummary}" />
-                    </Grid>
-
-                    <Button Classes="hex-btn" Click="OnCopySentHexClick">
-                      <TextBlock Classes="mono" FontSize="10.5" Foreground="{StaticResource TextSubtleBrush}"
-                                 TextWrapping="Wrap">
-                        <Run Text="TX  " />
-                        <Run Text="{Binding HexPayloadGrouped}" />
-                      </TextBlock>
-                    </Button>
-
-                    <Button Classes="hex-btn" Click="OnCopyResponseHexClick"
-                            IsVisible="{Binding HasResponseHex}">
-                      <TextBlock Classes="mono" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"
-                                 TextWrapping="Wrap">
-                        <Run Text="RX  " />
-                        <Run Text="{Binding ResponseHexGrouped}" />
-                      </TextBlock>
-                    </Button>
-
-                    <Button Classes="hex-btn" Click="OnCopyCommitHexClick"
-                            IsVisible="{Binding HasCommitResponseHex}">
-                      <TextBlock Classes="mono" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"
-                                 TextWrapping="Wrap">
-                        <Run Text="CRX " />
-                        <Run Text="{Binding CommitResponseHexGrouped}" />
-                      </TextBlock>
-                    </Button>
-
-                    <TextBlock FontSize="11" Foreground="{StaticResource DangerBrush}"
-                               Margin="0,2,0,0"
-                               IsVisible="{Binding HasError}" Text="{Binding Error}" />
-                    <Border Classes="divider" Margin="0,8,0,0" Opacity="0.6" />
-                  </StackPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </StackPanel>
-      </Expander>
+        </Expander>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 
   <UserControl.Styles>
     <Style Selector="TextBlock.err-text">
-      <Setter Property="Foreground" Value="#F87171" />
+      <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="TextBlock.warn-text">
-      <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
     </Style>
     <Style Selector="TextBlock.status-ok">
-      <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
     </Style>
     <Style Selector="TextBlock.update-available">
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextAccentBrush}" />
       <Setter Property="FontWeight" Value="Medium" />
     </Style>
     <Style Selector="TextBlock.update-error">
-      <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
     </Style>
     <Style Selector="Button.hex-btn">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="0,2" />
+      <Setter Property="Padding" Value="4,2" />
       <Setter Property="Margin" Value="0,2,0,0" />
+      <Setter Property="CornerRadius" Value="5" />
       <Setter Property="HorizontalAlignment" Value="Left" />
       <Setter Property="HorizontalContentAlignment" Value="Left" />
     </Style>
     <Style Selector="Button.hex-btn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#181B21" />
+      <Setter Property="Background" Value="{DynamicResource BgHoverBrush}" />
     </Style>
   </UserControl.Styles>
 </UserControl>

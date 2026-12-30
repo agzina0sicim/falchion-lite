@@ -3,7 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Falchion.App.Models;
+using Falchion.App.Services;
 using Falchion.App.ViewModels;
 
 namespace Falchion.App.Views;
@@ -16,6 +18,8 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Opened += OnWindowOpened;
+        ActualThemeVariantChanged += OnActualThemeVariantChanged;
         Closing += OnWindowClosing;
         Closed += OnWindowClosed;
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
@@ -29,6 +33,7 @@ public sealed partial class MainWindow : Window
         BrandIcon.Source = sharedBrandBitmap;
 
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        viewModel.SetEffectiveDarkTheme(ActualThemeVariant == ThemeVariant.Dark);
         ShowSection(viewModel.CurrentSection);
     }
 
@@ -42,6 +47,22 @@ public sealed partial class MainWindow : Window
         Topmost = true;
         Activate();
         Topmost = wasTopmost;
+    }
+
+    private void OnWindowOpened(object? sender, EventArgs e)
+    {
+        SyncThemeAndTitleBar();
+    }
+
+    private void OnActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        SyncThemeAndTitleBar();
+    }
+
+    private void SyncThemeAndTitleBar()
+    {
+        _vm?.SetEffectiveDarkTheme(ActualThemeVariant == ThemeVariant.Dark);
+        WindowsTitleBarTheme.Apply(this);
     }
 
     private void OnRefreshClick(object? sender, RoutedEventArgs e)
@@ -157,6 +178,8 @@ public sealed partial class MainWindow : Window
 
     private void OnWindowClosed(object? sender, EventArgs e)
     {
+        Opened -= OnWindowOpened;
+        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
         Closing -= OnWindowClosing;
         Closed -= OnWindowClosed;
         RemoveHandler(KeyDownEvent, OnWindowKeyDown);

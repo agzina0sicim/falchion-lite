@@ -32,7 +32,8 @@ public sealed class AppSettingsTests : IDisposable
         Assert.Equal(25, reloaded.LowBatteryThresholdPercent);
         Assert.Equal(55, reloaded.PollIntervalSeconds);
         using var settings = JsonDocument.Parse(File.ReadAllText(SettingsPath));
-        Assert.Equal(22, settings.RootElement.EnumerateObject().Count());
+        Assert.Equal(23, settings.RootElement.EnumerateObject().Count());
+        Assert.Equal("system", settings.RootElement.GetProperty("themeMode").GetString());
         Assert.Single(_directory.GetFiles());
         Assert.Empty(_wired.History);
     }
@@ -67,6 +68,10 @@ public sealed class AppSettingsTests : IDisposable
 
         Assert.False(vm.IsBannerVisible);
         Assert.Equal("de", vm.Language);
+        Assert.Equal("system", vm.ThemeMode);
+        Assert.True(vm.IsThemeSystem);
+        Assert.False(vm.IsThemeLight);
+        Assert.False(vm.IsThemeDark);
         Assert.Equal(50, vm.PollIntervalSeconds);
         Assert.False(vm.GamingModeEnabled);
         Assert.True(vm.GamingModeBlockAltTab);
@@ -123,6 +128,60 @@ public sealed class AppSettingsTests : IDisposable
         Assert.False(Create().LowBatteryBannerVisible);
         vm.TrayWarningEnabled = true;
         Assert.True(vm.LowBatteryBannerVisible);
+        Assert.Empty(_wired.History);
+    }
+
+    [Theory]
+    [InlineData("invalid")]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("sepia")]
+    public void InvalidThemeModeFallsBackToSystemWithoutRewriting(string rawTheme)
+    {
+        var input = $$"""{"themeMode":"{{rawTheme}}"}""";
+        File.WriteAllText(SettingsPath, input);
+
+        var vm = Create();
+
+        Assert.False(vm.IsBannerVisible);
+        Assert.Equal("system", vm.ThemeMode);
+        Assert.True(vm.IsThemeSystem);
+        Assert.Equal(input, File.ReadAllText(SettingsPath));
+        Assert.Empty(_wired.History);
+    }
+
+    [Fact]
+    public void ThemeModeChangesPersistToggleAndDoNotSendCommands()
+    {
+        var vm = Create();
+        Assert.Equal("system", vm.ThemeMode);
+        Assert.True(vm.IsThemeSystem);
+
+        vm.SetThemeModeCommand.Execute("LIGHT");
+        Assert.Equal("light", vm.ThemeMode);
+        Assert.True(vm.IsThemeLight);
+        Assert.False(vm.IsThemeDark);
+        Assert.False(vm.IsThemeSystem);
+
+        vm.ToggleThemeCommand.Execute(null);
+        Assert.Equal("dark", vm.ThemeMode);
+        Assert.True(vm.IsThemeDark);
+        Assert.False(vm.IsThemeLight);
+        Assert.False(vm.IsThemeSystem);
+        Assert.True(vm.IsDarkThemeActive);
+
+        var reloaded = Create();
+        Assert.Equal("dark", reloaded.ThemeMode);
+        Assert.True(reloaded.IsThemeDark);
+
+        reloaded.ToggleThemeCommand.Execute(null);
+        Assert.Equal("light", reloaded.ThemeMode);
+        Assert.True(reloaded.IsThemeLight);
+        Assert.False(reloaded.IsDarkThemeActive);
+
+        reloaded.SetThemeModeCommand.Execute("system");
+        Assert.Equal("system", reloaded.ThemeMode);
+        Assert.True(reloaded.IsThemeSystem);
         Assert.Empty(_wired.History);
     }
 

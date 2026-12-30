@@ -7,6 +7,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Falchion.App.Models;
 using Falchion.App.Services;
@@ -67,6 +68,9 @@ public sealed partial class App : Application
             _mainViewModel.UpdateExitRequested += () => Dispatcher.UIThread.Post(() => ExitApplication(desktop));
             _mainViewModel.AutoDismissBannerRequested += kind => Dispatcher.UIThread.Post(() => HandleAutoDismissBanner(kind));
             _mainViewModel.LiveColorPreviewRequested += () => Dispatcher.UIThread.Post(ScheduleLiveColorPreview);
+            RequestedThemeVariant = MainViewModel.ToThemeVariant(_mainViewModel.ThemeMode);
+            _mainViewModel.SetEffectiveDarkTheme(ActualThemeVariant == ThemeVariant.Dark);
+            ActualThemeVariantChanged += OnAppActualThemeVariantChanged;
 
             SetupTrayIcon(desktop, _mainViewModel);
             SetupPollingTimer(_mainViewModel);
@@ -393,6 +397,11 @@ public sealed partial class App : Application
             _batteryMenuItem.Header = _mainViewModel.TrayBatteryMenuText;
     }
 
+    private void OnAppActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        _mainViewModel?.SetEffectiveDarkTheme(ActualThemeVariant == ThemeVariant.Dark);
+    }
+
     private void ExitApplication(IClassicDesktopStyleApplicationLifetime desktop)
     {
         if (_isShuttingDown)
@@ -419,6 +428,8 @@ public sealed partial class App : Application
         StopAndClear(ref _deviceChangeDebounceTimer);
         StopAndClear(ref _livePreviewDebounceTimer);
         StopAndClear(ref _balloonCleanupTimer);
+
+        ActualThemeVariantChanged -= OnAppActualThemeVariantChanged;
 
         if (_mainViewModel is not null)
         {

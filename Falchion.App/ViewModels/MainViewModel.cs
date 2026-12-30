@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
+using Avalonia;
 using Avalonia.Media;
+using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Falchion.App.Models;
@@ -15,6 +17,10 @@ public sealed partial class MainViewModel : ObservableObject
 {
     private const int MaxLogEntries = 500;
     private const int MaxFavoriteColors = 12;
+
+    public const string ThemeLight = "light";
+    public const string ThemeDark = "dark";
+    public const string ThemeSystem = "system";
 
     private readonly IFalchionCommandTransport _wiredTransport;
     private readonly IFalchionCommandTransport _wirelessTransport;
@@ -184,6 +190,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         SyncColorDerivedProperties();
+        ApplyThemeVariant(_themeMode);
         RefreshAutostartStatus();
         RefreshCrashLogSummary();
         RefreshBatteryAnalytics();
@@ -195,8 +202,92 @@ public sealed partial class MainViewModel : ObservableObject
     public event Action<int>? PollIntervalChanged;
     public event Action<BannerKind>? AutoDismissBannerRequested;
     public event Action? LiveColorPreviewRequested;
+    public event Action<string>? ThemeModeChanged;
 
     public AppLocalizer L { get; }
+
+    private string _themeMode = ThemeSystem;
+    private bool _isDarkThemeActive;
+
+    public string ThemeMode => _themeMode;
+    public bool IsThemeLight => string.Equals(_themeMode, ThemeLight, StringComparison.Ordinal);
+    public bool IsThemeDark => string.Equals(_themeMode, ThemeDark, StringComparison.Ordinal);
+    public bool IsThemeSystem => string.Equals(_themeMode, ThemeSystem, StringComparison.Ordinal);
+    public bool IsDarkThemeActive => _isDarkThemeActive;
+    public string ThemeToggleToolTip => _isDarkThemeActive ? L["Theme_SwitchToLight"] : L["Theme_SwitchToDark"];
+
+    public static string NormalizeThemeMode(string? mode) => mode?.Trim().ToLowerInvariant() switch
+    {
+        ThemeLight => ThemeLight,
+        ThemeDark => ThemeDark,
+        _ => ThemeSystem
+    };
+
+    public static ThemeVariant ToThemeVariant(string? mode) => NormalizeThemeMode(mode) switch
+    {
+        ThemeLight => ThemeVariant.Light,
+        ThemeDark => ThemeVariant.Dark,
+        _ => ThemeVariant.Default
+    };
+
+    [RelayCommand]
+    private void SetThemeMode(string? mode)
+    {
+        var normalized = NormalizeThemeMode(mode);
+        var changed = !string.Equals(_themeMode, normalized, StringComparison.Ordinal);
+        _themeMode = normalized;
+        ApplyThemeVariant(normalized);
+        if (!changed)
+            return;
+
+        OnPropertyChanged(nameof(ThemeMode));
+        OnPropertyChanged(nameof(IsThemeLight));
+        OnPropertyChanged(nameof(IsThemeDark));
+        OnPropertyChanged(nameof(IsThemeSystem));
+        ThemeModeChanged?.Invoke(normalized);
+        SaveSettings();
+    }
+
+    [RelayCommand]
+    private void ToggleTheme()
+    {
+        var target = _themeMode switch
+        {
+            ThemeLight => ThemeDark,
+            ThemeDark => ThemeLight,
+            _ => _isDarkThemeActive ? ThemeLight : ThemeDark
+        };
+        SetThemeMode(target);
+    }
+
+    public void SetEffectiveDarkTheme(bool isDark)
+    {
+        if (_isDarkThemeActive == isDark)
+            return;
+
+        _isDarkThemeActive = isDark;
+        OnPropertyChanged(nameof(IsDarkThemeActive));
+        OnPropertyChanged(nameof(ThemeToggleToolTip));
+        NotifyPreviewVisualsChanged();
+    }
+
+    private void ApplyThemeVariant(string mode)
+    {
+        var variant = ToThemeVariant(mode);
+        if (Application.Current is { } app)
+        {
+            app.RequestedThemeVariant = variant;
+            SetEffectiveDarkTheme(app.ActualThemeVariant == ThemeVariant.Dark);
+        }
+        else if (variant == ThemeVariant.Dark)
+        {
+            SetEffectiveDarkTheme(true);
+        }
+        else if (variant == ThemeVariant.Light)
+        {
+            SetEffectiveDarkTheme(false);
+        }
+    }
 
     public string Language => L.Language;
     public bool IsGerman => L.IsGerman;
@@ -219,6 +310,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(Language));
         OnPropertyChanged(nameof(IsGerman));
         OnPropertyChanged(nameof(IsEnglish));
+        OnPropertyChanged(nameof(ThemeToggleToolTip));
         OnPropertyChanged(nameof(ResetAllConfirmText));
         OnPropertyChanged(nameof(WriteHint));
         OnPropertyChanged(nameof(ConnectionDetailText));
@@ -274,6 +366,11 @@ public sealed partial class MainViewModel : ObservableObject
         UpdateNotificationEnabled = settings.UpdateNotificationEnabled;
         CrashLogEnabled = settings.CrashLogEnabled;
         L.Language = settings.Language;
+        _themeMode = NormalizeThemeMode(settings.ThemeMode);
+        OnPropertyChanged(nameof(ThemeMode));
+        OnPropertyChanged(nameof(IsThemeLight));
+        OnPropertyChanged(nameof(IsThemeDark));
+        OnPropertyChanged(nameof(IsThemeSystem));
         LiveColorPreview = settings.LiveColorPreview;
         SkippedUpdateVersion = settings.SkippedUpdateVersion;
         RememberWindowState = settings.RememberWindowState;
@@ -311,6 +408,7 @@ public sealed partial class MainViewModel : ObservableObject
         UpdateNotificationEnabled = UpdateNotificationEnabled,
         CrashLogEnabled = CrashLogEnabled,
         Language = L.Language,
+        ThemeMode = ThemeMode,
         FavoriteColors = FavoriteColors.Select(c => c.Hex).ToList(),
         LiveColorPreview = LiveColorPreview,
         SkippedUpdateVersion = SkippedUpdateVersion,
@@ -587,14 +685,14 @@ public sealed partial class MainViewModel : ObservableObject
             if (IsTouchLedBatteryMode)
             {
                 if (!IsConnected)
-                    return new SolidColorBrush(Color.FromRgb(0x4B, 0x55, 0x63));
+                    return new SolidColorBrush(_isDarkThemeActive ? Color.FromRgb(0x73, 0x7F, 0x92) : Color.FromRgb(0x74, 0x7E, 0x8E));
                 return IsBatteryLow
-                    ? new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44))
-                    : new SolidColorBrush(Color.FromRgb(0x34, 0xD3, 0x99));
+                    ? new SolidColorBrush(_isDarkThemeActive ? Color.FromRgb(0xEF, 0x44, 0x44) : Color.FromRgb(0xDC, 0x26, 0x26))
+                    : new SolidColorBrush(_isDarkThemeActive ? Color.FromRgb(0x34, 0xD3, 0x99) : Color.FromRgb(0x16, 0xA3, 0x4A));
             }
 
             return LightingIsOff
-                ? new SolidColorBrush(Color.FromRgb(0x2C, 0x31, 0x3C))
+                ? new SolidColorBrush(_isDarkThemeActive ? Color.FromRgb(0x34, 0x3E, 0x52) : Color.FromRgb(0xCB, 0xD2, 0xDC))
                 : PreviewBrush;
         }
     }
@@ -610,8 +708,8 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public IBrush KeyboardStageBorderBrush => LightingIsOff
-        ? new SolidColorBrush(Color.FromArgb(0x20, 0xFF, 0xFF, 0xFF))
-        : new SolidColorBrush(Color.FromArgb(0x55, LightR, LightG, LightB));
+        ? new SolidColorBrush(_isDarkThemeActive ? Color.FromRgb(0x25, 0x2C, 0x3B) : Color.FromRgb(0xCB, 0xD2, 0xDC))
+        : new SolidColorBrush(Color.FromArgb(_isDarkThemeActive ? (byte)0x55 : (byte)0x88, LightR, LightG, LightB));
 
     // Notification Banner
     [ObservableProperty]

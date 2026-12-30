@@ -8,319 +8,360 @@
              x:DataType="vm:MainViewModel"
              x:Name="Root">
   <ScrollViewer>
-    <StackPanel Spacing="22" Margin="0,0,8,0">
-      <!-- Minimal Header -->
+    <StackPanel Spacing="20" Margin="0,0,10,16">
+      <!-- Header -->
       <TextBlock Classes="page-title" Text="{Binding L[Power_Title]}" />
 
-      <!-- Calm Battery Overview -->
-      <StackPanel Spacing="10">
-        <TextBlock FontSize="40" FontWeight="SemiBold"
-                   Foreground="{StaticResource TextPrimaryBrush}"
-                   Classes.bat-low="{Binding IsBatteryLow}"
-                   Text="{Binding BatteryHeroText}" />
-        <ProgressBar Minimum="0" Maximum="100" Value="{Binding BatteryPercent}"
-                     Height="5" CornerRadius="3"
-                     MaxWidth="420" HorizontalAlignment="Left"
-                     Classes.bat-low-bar="{Binding IsBatteryLow}" />
-        <TextBlock Classes="muted" Text="{Binding BatteryStatusLine}" />
-      </StackPanel>
-
-      <!-- Battery History & Estimates -->
-      <Border Background="{StaticResource BgSurfaceBrush}"
-              CornerRadius="12"
-              Padding="20,14">
-        <StackPanel Spacing="10">
-          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-            <TextBlock Classes="label" VerticalAlignment="Center" Text="{Binding L[Power_BatHistory]}" />
-            <TextBlock Grid.Column="1" Classes="subtle" VerticalAlignment="Center"
-                       Text="{Binding BatteryRateText}" />
-            <Button Grid.Column="2" Classes="ghost" Padding="8,2" FontSize="11"
-                    IsVisible="{Binding HasBatteryHistory}"
-                    Content="{Binding L[Common_Clear]}"
-                    Command="{Binding ClearBatteryHistoryCommand}" />
-          </Grid>
-
-          <Canvas x:Name="BatteryChartCanvas" Height="86" Background="Transparent" />
-
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock x:Name="ChartStartLabel" Classes="subtle" FontSize="10.5" />
-            <TextBlock x:Name="ChartEndLabel" Grid.Column="1" Classes="subtle" FontSize="10.5" />
-          </Grid>
-
-          <StackPanel Spacing="3">
-            <TextBlock FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"
-                       Text="{Binding BatteryEstimateText}" />
-            <TextBlock Classes="subtle" FontSize="11.5"
-                       IsVisible="{Binding HasBatteryComparison}"
-                       Text="{Binding BatteryLightingCompareText}" />
-          </StackPanel>
-        </StackPanel>
-      </Border>
-
-      <Border Classes="divider" />
-
-      <!-- Device Power Settings inside ONE clean surface -->
-      <StackPanel Spacing="10">
-        <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Classes="label" Text="{Binding L[Power_Device]}" />
-          <TextBlock Grid.Column="1" Classes="subtle"
-                     Text="{Binding L[State_DeviceRead]}"
-                     IsVisible="{Binding IsWiredConnected}" />
-          <TextBlock Grid.Column="1" Classes="subtle"
-                     Text="{Binding L[State_SessionOnly]}"
-                     IsVisible="{Binding !IsWiredConnected}" />
-        </Grid>
-
-        <Border Background="{StaticResource BgSurfaceBrush}"
-                CornerRadius="12"
-                Padding="20,4">
-          <StackPanel>
-            <!-- Row 1: Sleep-Timer -->
-            <Grid ColumnDefinitions="*,176,Auto" ColumnSpacing="14" Margin="0,10">
-              <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_SleepTimer]}" />
-              <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                        ItemsSource="{Binding SleepTimers}"
-                        SelectedItem="{Binding SelectedSleepTimer}">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="models:ChoiceOption`1">
-                    <TextBlock>
-                      <TextBlock.Text>
-                        <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
-                          <Binding />
-                          <Binding Path="Language" Source="{x:Static svc:AppLocalizer.Shared}" />
-                        </MultiBinding>
-                      </TextBlock.Text>
-                    </TextBlock>
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-              <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center"
-                      Content="{Binding L[Common_Apply]}"
-                      Command="{Binding ApplySleepTimerCommand}" />
+      <!-- Top Row: Battery Hero Card + Battery History Card -->
+      <Grid ColumnDefinitions="1*,1.35*" ColumnSpacing="20">
+        <!-- Battery Hero Card -->
+        <Border Classes="card" Padding="24">
+          <StackPanel Spacing="16" VerticalAlignment="Center">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock FontSize="44" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
+                         Classes.bat-low="{Binding IsBatteryLow}"
+                         Text="{Binding BatteryHeroText}" />
+              <Border Grid.Column="1"
+                      Classes="status-pill"
+                      Classes.bat-low-pill="{Binding IsBatteryLow}"
+                      VerticalAlignment="Center">
+                <TextBlock FontSize="11.5" FontWeight="Medium"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Classes.bat-low="{Binding IsBatteryLow}"
+                           Text="{Binding ChargingText}" />
+              </Border>
             </Grid>
 
-            <Border Classes="divider" />
+            <ProgressBar Minimum="0" Maximum="100" Value="{Binding BatteryPercent}"
+                         Height="8" CornerRadius="4"
+                         HorizontalAlignment="Stretch"
+                         Classes.bat-low-bar="{Binding IsBatteryLow}" />
 
-            <!-- Row 2: Battery Warning LED -->
-            <Grid ColumnDefinitions="*,176,Auto" ColumnSpacing="14" Margin="0,10">
-              <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_BatteryWarning]}" />
-              <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                        ItemsSource="{Binding BatteryWarnings}"
-                        SelectedItem="{Binding SelectedBatteryWarning}">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="models:ChoiceOption`1">
-                    <TextBlock>
-                      <TextBlock.Text>
-                        <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
-                          <Binding />
-                          <Binding Path="Language" Source="{x:Static svc:AppLocalizer.Shared}" />
-                        </MultiBinding>
-                      </TextBlock.Text>
-                    </TextBlock>
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-              <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center"
-                      Content="{Binding L[Common_Apply]}"
-                      Command="{Binding ApplyBatteryWarningCommand}" />
-            </Grid>
+            <TextBlock Classes="muted" Text="{Binding BatteryStatusLine}" />
 
-            <Border Classes="divider" />
+            <StackPanel Spacing="8">
+              <TextBlock FontSize="12.5" FontWeight="Medium"
+                         Foreground="{DynamicResource TextSecondaryBrush}"
+                         Text="{Binding BatteryEstimateText}" />
 
-            <!-- Row 3: Power Save Mode -->
-            <Grid ColumnDefinitions="*,176,Auto" ColumnSpacing="14" Margin="0,10">
-              <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_PowerSaveMode]}" />
-              <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                        ItemsSource="{Binding PowerSaveActions}"
-                        SelectedItem="{Binding SelectedPowerSaveAction}">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="models:ChoiceOption`1">
-                    <TextBlock>
-                      <TextBlock.Text>
-                        <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
-                          <Binding />
-                          <Binding Path="Language" Source="{x:Static svc:AppLocalizer.Shared}" />
-                        </MultiBinding>
-                      </TextBlock.Text>
-                    </TextBlock>
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-              <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center"
-                      Content="{Binding L[Common_Apply]}"
-                      Command="{Binding ApplyPowerSaveActionCommand}" />
-            </Grid>
+              <WrapPanel IsVisible="{Binding HasBatteryComparison}">
+                <Border Classes="badge" Margin="0,0,8,6"
+                        Background="{DynamicResource AccentSoftBrush}"
+                        BorderBrush="{DynamicResource AccentBorderBrush}">
+                  <TextBlock FontSize="11" FontWeight="Medium"
+                             Foreground="{DynamicResource TextAccentBrush}"
+                             Text="{Binding BatteryLightingOnEstimateText}" />
+                </Border>
+                <Border Classes="badge" Margin="0,0,0,6"
+                        Background="{DynamicResource SuccessSoftBrush}"
+                        BorderBrush="{DynamicResource SuccessBorderBrush}">
+                  <TextBlock FontSize="11" FontWeight="Medium"
+                             Foreground="{DynamicResource SuccessBrush}"
+                             Text="{Binding BatteryLightingOffEstimateText}" />
+                </Border>
+              </WrapPanel>
+            </StackPanel>
           </StackPanel>
         </Border>
 
-        <TextBlock Classes="subtle"
-                   IsVisible="{Binding ShowWriteHint}" TextWrapping="Wrap"
-                   Text="{Binding WriteHint}" />
-      </StackPanel>
-
-      <Border Classes="divider" />
-
-      <!-- Local Profiles (save/update/rename/apply/delete/import/export) -->
-      <StackPanel Spacing="10">
-        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-          <TextBlock Classes="label" VerticalAlignment="Center" Text="{Binding L[Power_Profiles]}" />
-          <Button Grid.Column="1" Classes="ghost" Padding="10,4" FontSize="11.5"
-                  Content="{Binding L[Common_Import]}"
-                  Click="OnImportProfilesClick" />
-          <Button Grid.Column="2" Classes="ghost" Padding="10,4" FontSize="11.5"
-                  IsVisible="{Binding HasProfiles}"
-                  Content="{Binding L[Common_Export]}"
-                  Click="OnExportProfilesClick" />
-        </Grid>
-
-        <Border Background="{StaticResource BgSurfaceBrush}"
-                CornerRadius="12"
-                Padding="20,14">
+        <!-- Battery History Chart Card -->
+        <Border Grid.Column="1" Classes="card" Padding="24,20">
           <StackPanel Spacing="12">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-              <TextBox Watermark="{Binding L[Power_ProfileNameWatermark]}"
-                       Text="{Binding NewProfileName}" />
-              <Button Grid.Column="1" Classes="secondary"
-                      Content="{Binding L[Power_SaveProfile]}"
-                      Command="{Binding SaveCurrentProfileCommand}" />
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+              <TextBlock Classes="section-title" VerticalAlignment="Center" Text="{Binding L[Power_BatHistory]}" />
+              <TextBlock Grid.Column="1" Classes="subtle" VerticalAlignment="Center"
+                         Text="{Binding BatteryRateText}" />
+              <Button Grid.Column="2" Classes="ghost" Padding="8,3" FontSize="11"
+                      IsVisible="{Binding HasBatteryHistory}"
+                      Content="{Binding L[Common_Clear]}"
+                      Command="{Binding ClearBatteryHistoryCommand}" />
             </Grid>
 
-            <TextBlock Classes="subtle"
-                       IsVisible="{Binding !HasProfiles}"
-                       Text="{Binding L[Power_NoProfiles]}" />
+            <Canvas x:Name="BatteryChartCanvas" Height="116" Background="Transparent" />
 
-            <StackPanel Spacing="10" IsVisible="{Binding HasProfiles}">
-              <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-                <ComboBox HorizontalAlignment="Stretch"
-                          ItemsSource="{Binding Profiles}"
-                          SelectedItem="{Binding SelectedProfile}">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ProfileItemViewModel">
-                      <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock FontWeight="Medium" Text="{Binding Name}" />
-                        <TextBlock Classes="subtle" VerticalAlignment="Center" Text="{Binding Summary}" />
-                      </StackPanel>
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-                <Button Grid.Column="1" Classes="primary"
-                        Content="{Binding L[Power_ApplyProfile]}"
-                        Command="{Binding ApplySelectedProfileCommand}" />
-                <Button Grid.Column="2" Classes="secondary"
-                        Content="{Binding L[Common_Update]}"
-                        Command="{Binding UpdateSelectedProfileCommand}" />
-                <Button Grid.Column="3" Classes="danger"
-                        Content="{Binding L[Common_Delete]}"
-                        Command="{Binding DeleteSelectedProfileCommand}" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock x:Name="ChartStartLabel" Classes="subtle" FontSize="10.5" />
+              <TextBlock x:Name="ChartEndLabel" Grid.Column="1" Classes="subtle" FontSize="10.5" />
+            </Grid>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Bottom Row: Device Settings & Profiles | System Tray Options -->
+      <Grid ColumnDefinitions="1.15*,1*" ColumnSpacing="20">
+        <!-- Left Column: Device Settings + Profiles -->
+        <StackPanel Spacing="20">
+          <!-- Device Power Settings Card -->
+          <Border Classes="card" Padding="22,20">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section-title" VerticalAlignment="Center" Text="{Binding L[Power_Device]}" />
+                <Border Grid.Column="1" Classes="badge" IsVisible="{Binding IsWiredConnected}">
+                  <TextBlock Classes="subtle" FontSize="10.5" Text="{Binding L[State_DeviceRead]}" />
+                </Border>
+                <Border Grid.Column="1" Classes="badge" IsVisible="{Binding !IsWiredConnected}">
+                  <TextBlock Classes="subtle" FontSize="10.5" Text="{Binding L[State_SessionOnly]}" />
+                </Border>
               </Grid>
 
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasSelectedProfile}">
-                <TextBox FontSize="12"
-                         Watermark="{Binding L[Power_RenameWatermark]}"
-                         Text="{Binding RenameProfileName}" />
-                <Button Grid.Column="1" Classes="secondary" Padding="12,6" FontSize="12"
-                        Content="{Binding L[Common_Rename]}"
-                        Command="{Binding RenameSelectedProfileCommand}" />
+              <StackPanel>
+                <!-- Row 1: Sleep-Timer -->
+                <Grid ColumnDefinitions="*,164,Auto" ColumnSpacing="12" Margin="0,10">
+                  <TextBlock FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_SleepTimer]}" />
+                  <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                            ItemsSource="{Binding SleepTimers}"
+                            SelectedItem="{Binding SelectedSleepTimer}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="models:ChoiceOption`1">
+                        <TextBlock>
+                          <TextBlock.Text>
+                            <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
+                              <Binding />
+                              <Binding Path="Language" Source="{x:Static svc:AppLocalizer.Shared}" />
+                            </MultiBinding>
+                          </TextBlock.Text>
+                        </TextBlock>
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center"
+                          Content="{Binding L[Common_Apply]}"
+                          Command="{Binding ApplySleepTimerCommand}" />
+                </Grid>
+
+                <Border Classes="divider" />
+
+                <!-- Row 2: Battery Warning LED -->
+                <Grid ColumnDefinitions="*,164,Auto" ColumnSpacing="12" Margin="0,10">
+                  <TextBlock FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_BatteryWarning]}" />
+                  <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                            ItemsSource="{Binding BatteryWarnings}"
+                            SelectedItem="{Binding SelectedBatteryWarning}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="models:ChoiceOption`1">
+                        <TextBlock>
+                          <TextBlock.Text>
+                            <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
+                              <Binding />
+                              <Binding Path="Language" Source="{x:Static svc:AppLocalizer.Shared}" />
+                            </MultiBinding>
+                          </TextBlock.Text>
+                        </TextBlock>
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center"
+                          Content="{Binding L[Common_Apply]}"
+                          Command="{Binding ApplyBatteryWarningCommand}" />
+                </Grid>
+
+                <Border Classes="divider" />
+
+                <!-- Row 3: Power Save Mode -->
+                <Grid ColumnDefinitions="*,164,Auto" ColumnSpacing="12" Margin="0,10">
+                  <TextBlock FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_PowerSaveMode]}" />
+                  <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                            ItemsSource="{Binding PowerSaveActions}"
+                            SelectedItem="{Binding SelectedPowerSaveAction}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="models:ChoiceOption`1">
+                        <TextBlock>
+                          <TextBlock.Text>
+                            <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
+                              <Binding />
+                              <Binding Path="Language" Source="{x:Static svc:AppLocalizer.Shared}" />
+                            </MultiBinding>
+                          </TextBlock.Text>
+                        </TextBlock>
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center"
+                          Content="{Binding L[Common_Apply]}"
+                          Command="{Binding ApplyPowerSaveActionCommand}" />
+                </Grid>
+              </StackPanel>
+
+              <TextBlock Classes="subtle"
+                         IsVisible="{Binding ShowWriteHint}" TextWrapping="Wrap"
+                         Text="{Binding WriteHint}" />
+            </StackPanel>
+          </Border>
+
+          <!-- Local Profiles Card -->
+          <Border Classes="card" Padding="22,20">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <TextBlock Classes="section-title" VerticalAlignment="Center" Text="{Binding L[Power_Profiles]}" />
+                <Button Grid.Column="1" Classes="ghost" Padding="10,4" FontSize="11.5"
+                        Content="{Binding L[Common_Import]}"
+                        Click="OnImportProfilesClick" />
+                <Button Grid.Column="2" Classes="ghost" Padding="10,4" FontSize="11.5"
+                        IsVisible="{Binding HasProfiles}"
+                        Content="{Binding L[Common_Export]}"
+                        Click="OnExportProfilesClick" />
+              </Grid>
+
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <TextBox Watermark="{Binding L[Power_ProfileNameWatermark]}"
+                         Text="{Binding NewProfileName}" />
+                <Button Grid.Column="1" Classes="secondary"
+                        Content="{Binding L[Power_SaveProfile]}"
+                        Command="{Binding SaveCurrentProfileCommand}" />
+              </Grid>
+
+              <TextBlock Classes="subtle"
+                         IsVisible="{Binding !HasProfiles}"
+                         Text="{Binding L[Power_NoProfiles]}" />
+
+              <StackPanel Spacing="10" IsVisible="{Binding HasProfiles}">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                  <ComboBox HorizontalAlignment="Stretch"
+                            ItemsSource="{Binding Profiles}"
+                            SelectedItem="{Binding SelectedProfile}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ProfileItemViewModel">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <TextBlock FontWeight="Medium" Text="{Binding Name}" />
+                          <TextBlock Classes="subtle" VerticalAlignment="Center" Text="{Binding Summary}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button Grid.Column="1" Classes="primary"
+                          Content="{Binding L[Power_ApplyProfile]}"
+                          Command="{Binding ApplySelectedProfileCommand}" />
+                  <Button Grid.Column="2" Classes="secondary"
+                          Content="{Binding L[Common_Update]}"
+                          Command="{Binding UpdateSelectedProfileCommand}" />
+                  <Button Grid.Column="3" Classes="danger"
+                          Content="{Binding L[Common_Delete]}"
+                          Command="{Binding DeleteSelectedProfileCommand}" />
+                </Grid>
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasSelectedProfile}">
+                  <TextBox FontSize="12"
+                           Watermark="{Binding L[Power_RenameWatermark]}"
+                           Text="{Binding RenameProfileName}" />
+                  <Button Grid.Column="1" Classes="secondary" Padding="12,6" FontSize="12"
+                          Content="{Binding L[Common_Rename]}"
+                          Command="{Binding RenameSelectedProfileCommand}" />
+                </Grid>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Right Column: System Tray & Notifications Card -->
+        <Border Grid.Column="1" Classes="card" Padding="22,20" VerticalAlignment="Top">
+          <StackPanel Spacing="14">
+            <TextBlock Classes="section-title" Text="{Binding L[Power_SystemTray]}" />
+
+            <Grid ColumnDefinitions="*,140,42" ColumnSpacing="12">
+              <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                         VerticalAlignment="Center" Text="{Binding L[Power_PollInterval]}" />
+              <Slider Grid.Column="1" Minimum="30" Maximum="60" TickFrequency="5" IsSnapToTickEnabled="True"
+                      VerticalAlignment="Center"
+                      Value="{Binding PollIntervalSeconds}" />
+              <TextBlock Grid.Column="2" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"
+                         Foreground="{DynamicResource TextSecondaryBrush}">
+                <Run Text="{Binding PollIntervalSeconds}" />
+                <Run Text=" s" />
+              </TextBlock>
+            </Grid>
+
+            <Border Classes="divider" />
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+              <TextBlock FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_LowBatteryAlert]}" />
+              <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
+                            IsChecked="{Binding TrayWarningEnabled}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,140,42" ColumnSpacing="12"
+                  IsEnabled="{Binding TrayWarningEnabled}">
+              <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                         VerticalAlignment="Center" Text="{Binding L[Power_WarningThreshold]}" />
+              <Slider Grid.Column="1" Minimum="5" Maximum="50" TickFrequency="5" IsSnapToTickEnabled="True"
+                      VerticalAlignment="Center"
+                      Value="{Binding LowBatteryThresholdPercent}" />
+              <TextBlock Grid.Column="2" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"
+                         Foreground="{DynamicResource TextSecondaryBrush}">
+                <Run Text="{Binding LowBatteryThresholdPercent}" />
+                <Run Text="%" />
+              </TextBlock>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+              <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                         VerticalAlignment="Center" Text="{Binding L[Power_FullBatteryAlert]}" />
+              <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
+                            IsChecked="{Binding FullBatteryNotificationEnabled}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+              <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                         VerticalAlignment="Center" Text="{Binding L[Power_UpdateAlert]}" />
+              <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
+                            IsChecked="{Binding UpdateNotificationEnabled}" />
+            </Grid>
+
+            <Border Classes="divider" />
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+              <TextBlock FontSize="13" FontWeight="Medium" VerticalAlignment="Center" TextWrapping="Wrap"
+                         Text="{Binding L[Power_KeepInTray]}" />
+              <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
+                            IsChecked="{Binding MinimizeToTrayOnClose}" />
+            </Grid>
+
+            <StackPanel Spacing="6">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                <TextBlock FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_StartWithWindows]}" />
+                <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
+                              IsChecked="{Binding StartWithWindows}" />
+              </Grid>
+
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"
+                    IsVisible="{Binding HasAutostartHint}">
+                <TextBlock Classes="subtle"
+                           Classes.autostart-warn="{Binding IsAutostartWarning}"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap"
+                           Text="{Binding AutostartHintText}" />
+                <Button Grid.Column="1" Classes="secondary" Padding="10,5" FontSize="12"
+                        IsVisible="{Binding CanRepairAutostart}"
+                        Content="{Binding L[Power_UpdatePath]}"
+                        Command="{Binding RepairAutostartCommand}" />
               </Grid>
             </StackPanel>
           </StackPanel>
         </Border>
-      </StackPanel>
-
-      <Border Classes="divider" />
-
-      <!-- Plain Tray & Notification Settings (polling decoupled from alert toggle) -->
-      <StackPanel Spacing="12">
-        <TextBlock Classes="label" Text="{Binding L[Power_SystemTray]}" />
-
-        <Grid ColumnDefinitions="*,220,44" ColumnSpacing="14">
-          <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
-                     VerticalAlignment="Center" Text="{Binding L[Power_PollInterval]}" />
-          <Slider Grid.Column="1" Minimum="30" Maximum="60" TickFrequency="5" IsSnapToTickEnabled="True"
-                  VerticalAlignment="Center"
-                  Value="{Binding PollIntervalSeconds}" />
-          <TextBlock Grid.Column="2" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"
-                     Foreground="{StaticResource TextSecondaryBrush}">
-            <Run Text="{Binding PollIntervalSeconds}" />
-            <Run Text=" s" />
-          </TextBlock>
-        </Grid>
-
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-          <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_LowBatteryAlert]}" />
-          <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                        IsChecked="{Binding TrayWarningEnabled}" />
-        </Grid>
-
-        <Grid ColumnDefinitions="*,220,44" ColumnSpacing="14"
-              IsEnabled="{Binding TrayWarningEnabled}">
-          <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
-                     VerticalAlignment="Center" Text="{Binding L[Power_WarningThreshold]}" />
-          <Slider Grid.Column="1" Minimum="5" Maximum="50" TickFrequency="5" IsSnapToTickEnabled="True"
-                  VerticalAlignment="Center"
-                  Value="{Binding LowBatteryThresholdPercent}" />
-          <TextBlock Grid.Column="2" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"
-                     Foreground="{StaticResource TextSecondaryBrush}">
-            <Run Text="{Binding LowBatteryThresholdPercent}" />
-            <Run Text="%" />
-          </TextBlock>
-        </Grid>
-
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-          <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
-                     VerticalAlignment="Center" Text="{Binding L[Power_FullBatteryAlert]}" />
-          <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                        IsChecked="{Binding FullBatteryNotificationEnabled}" />
-        </Grid>
-
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-          <TextBlock FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
-                     VerticalAlignment="Center" Text="{Binding L[Power_UpdateAlert]}" />
-          <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                        IsChecked="{Binding UpdateNotificationEnabled}" />
-        </Grid>
-
-        <Border Classes="divider" Margin="0,2" />
-
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-          <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_KeepInTray]}" />
-          <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                        IsChecked="{Binding MinimizeToTrayOnClose}" />
-        </Grid>
-
-        <StackPanel Spacing="6">
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-            <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding L[Power_StartWithWindows]}" />
-            <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                          IsChecked="{Binding StartWithWindows}" />
-          </Grid>
-
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"
-                IsVisible="{Binding HasAutostartHint}">
-            <TextBlock Classes="subtle"
-                       Classes.autostart-warn="{Binding IsAutostartWarning}"
-                       VerticalAlignment="Center"
-                       TextWrapping="Wrap"
-                       Text="{Binding AutostartHintText}" />
-            <Button Grid.Column="1" Classes="secondary" Padding="10,5" FontSize="12"
-                    IsVisible="{Binding CanRepairAutostart}"
-                    Content="{Binding L[Power_UpdatePath]}"
-                    Command="{Binding RepairAutostartCommand}" />
-          </Grid>
-        </StackPanel>
-      </StackPanel>
+      </Grid>
     </StackPanel>
   </ScrollViewer>
 
   <UserControl.Styles>
+    <Style Selector="Border.status-pill">
+      <Setter Property="Background" Value="{DynamicResource BgElevatedBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Padding" Value="11,4" />
+    </Style>
+    <Style Selector="Border.status-pill.bat-low-pill">
+      <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}" />
+    </Style>
     <Style Selector="TextBlock.bat-low">
-      <Setter Property="Foreground" Value="#F87171" />
+      <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="ProgressBar.bat-low-bar">
-      <Setter Property="Foreground" Value="#EF4444" />
+      <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
     </Style>
     <Style Selector="TextBlock.autostart-warn">
-      <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
     </Style>
   </UserControl.Styles>
 </UserControl>

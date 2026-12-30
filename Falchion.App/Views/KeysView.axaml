@@ -7,16 +7,18 @@
              x:Class="Falchion.App.Views.KeysView"
              x:DataType="vm:MainViewModel"
              x:Name="Root">
-  <Grid RowDefinitions="Auto,*" RowSpacing="24">
-    <!-- Minimal Section Header -->
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
+    <!-- Section Header -->
     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14">
-      <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <TextBlock Classes="page-title" Text="{Binding L[Keys_Title]}" />
-        <TextBlock Classes="subtle" VerticalAlignment="Center" Text="{Binding L[State_SessionOnly]}" />
+        <Border Classes="badge" VerticalAlignment="Center">
+          <TextBlock Classes="subtle" FontSize="11" Text="{Binding L[State_SessionOnly]}" />
+        </Border>
       </StackPanel>
 
-      <TextBlock Grid.Column="1" FontSize="12.5" VerticalAlignment="Center"
-                 Foreground="{StaticResource AccentBrush}"
+      <TextBlock Grid.Column="1" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center"
+                 Foreground="{DynamicResource TextAccentBrush}"
                  IsVisible="{Binding HasModifiedKeys}">
         <Run Text="{Binding ModifiedKeysCount}" />
         <Run Text=" · " />
@@ -30,109 +32,163 @@
               Command="{Binding RequestResetAllModifiedKeysCommand}" />
     </Grid>
 
-    <!-- Main Split: Calm Keyboard Stage + Hairline-Separated Inspector -->
-    <Grid Grid.Row="1" ColumnDefinitions="*,290" ColumnSpacing="0">
-      <!-- Keyboard Stage (flattened: single calm surface with live lighting border tint) -->
-      <StackPanel Spacing="18" VerticalAlignment="Center" Margin="0,0,28,0">
-        <!-- Inline 2-step Reset All Confirmation -->
-        <Border IsVisible="{Binding IsResetAllConfirmVisible}"
-                Background="#211B11"
-                BorderBrush="#3E3018"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="14,10">
-          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-            <TextBlock FontSize="12.5" VerticalAlignment="Center"
-                       Foreground="{StaticResource TextPrimaryBrush}"
-                       Text="{Binding ResetAllConfirmText}" />
-            <Button Grid.Column="1" Classes="danger" Padding="12,5" FontSize="12"
-                    Content="{Binding L[Common_Confirm]}"
-                    Command="{Binding ConfirmResetAllModifiedKeysCommand}" />
-            <Button Grid.Column="2" Classes="ghost" Padding="10,5" FontSize="12"
-                    Content="{Binding L[Common_Cancel]}"
-                    Command="{Binding CancelResetAllModifiedKeysCommand}" />
-          </Grid>
-        </Border>
+    <!-- Full-Width Keyboard Stage -->
+    <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+      <!-- Inline 2-step Reset All Confirmation -->
+      <Border IsVisible="{Binding IsResetAllConfirmVisible}"
+              Background="{DynamicResource WarningSoftBrush}"
+              BorderBrush="{DynamicResource WarningBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="12"
+              Padding="14,10">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+          <TextBlock FontSize="12.5" VerticalAlignment="Center"
+                     Foreground="{DynamicResource TextPrimaryBrush}"
+                     Text="{Binding ResetAllConfirmText}" />
+          <Button Grid.Column="1" Classes="danger" Padding="12,5" FontSize="12"
+                  Content="{Binding L[Common_Confirm]}"
+                  Command="{Binding ConfirmResetAllModifiedKeysCommand}" />
+          <Button Grid.Column="2" Classes="ghost" Padding="10,5" FontSize="12"
+                  Content="{Binding L[Common_Cancel]}"
+                  Command="{Binding CancelResetAllModifiedKeysCommand}" />
+        </Grid>
+      </Border>
 
-        <Border Background="{StaticResource BgSurfaceBrush}"
-                BorderBrush="{Binding KeyboardStageBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="14"
-                Padding="28,32">
-          <Viewbox Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-              <!-- Live side touch indicator reflecting battery/sync LED mode & color -->
-              <Border Width="6" Height="186" CornerRadius="3"
-                      Background="#1E252D"
-                      VerticalAlignment="Center">
-                <Border Width="6"
-                        Height="{Binding TouchBarPreviewHeight}"
-                        CornerRadius="3"
-                        Background="{Binding TouchBarPreviewBrush}"
-                        Opacity="0.85"
-                        VerticalAlignment="Bottom" />
-              </Border>
-              <!-- 69-key proportional DE-ISO canvas -->
-              <Canvas x:Name="KeyboardCanvas" Width="832" Height="260" />
-            </StackPanel>
-          </Viewbox>
-        </Border>
+      <Border Grid.Row="1"
+              Background="{DynamicResource BgStageBrush}"
+              BorderBrush="{Binding KeyboardStageBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="16"
+              Padding="28,22">
+        <Viewbox Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+            <!-- Live side touch indicator reflecting battery/sync LED mode & color -->
+            <Border Width="7" Height="196" CornerRadius="3.5"
+                    Background="{DynamicResource StripTrackBrush}"
+                    VerticalAlignment="Center">
+              <Border Width="7"
+                      Height="{Binding TouchBarPreviewHeight}"
+                      CornerRadius="3.5"
+                      Background="{Binding TouchBarPreviewBrush}"
+                      Opacity="0.9"
+                      VerticalAlignment="Bottom" />
+            </Border>
+            <!-- 69-key proportional DE-ISO canvas -->
+            <Canvas x:Name="KeyboardCanvas" Width="832" Height="260" />
+          </StackPanel>
+        </Viewbox>
+      </Border>
 
-        <!-- Discreet Inline Legend -->
-        <StackPanel Orientation="Horizontal" Spacing="20" HorizontalAlignment="Center">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Border Width="8" Height="8" CornerRadius="2" Background="#1D2027" BorderBrush="#2C313C" BorderThickness="1" VerticalAlignment="Center" />
-            <TextBlock Classes="subtle" Text="{Binding L[Keys_Legend_Default]}" />
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Border Width="8" Height="8" CornerRadius="2" Background="#132A30" BorderBrush="#2EC4D6" BorderThickness="1" VerticalAlignment="Center" />
-            <TextBlock Classes="subtle" Text="{Binding L[Keys_Legend_Remapped]}" />
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Border Width="8" Height="8" CornerRadius="2" Background="#2B1A1D" BorderBrush="#9F3F48" BorderThickness="1" VerticalAlignment="Center" />
-            <TextBlock Classes="subtle" Text="{Binding L[Keys_Legend_Disabled]}" />
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Path Classes="icon" Width="10" Height="10" Stroke="{StaticResource TextSubtleBrush}" Data="{StaticResource IconLock}" VerticalAlignment="Center" />
-            <TextBlock Classes="subtle" Text="{Binding L[Keys_Legend_Protected]}" />
-          </StackPanel>
+      <!-- Discreet Inline Legend -->
+      <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="20" HorizontalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Border Width="10" Height="10" CornerRadius="2.5"
+                  Background="{DynamicResource KeyBgBrush}"
+                  BorderBrush="{DynamicResource KeyBorderBrush}"
+                  BorderThickness="1" VerticalAlignment="Center" />
+          <TextBlock Classes="subtle" Text="{Binding L[Keys_Legend_Default]}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Border Width="10" Height="10" CornerRadius="2.5"
+                  Background="{DynamicResource KeyRemapBgBrush}"
+                  BorderBrush="{DynamicResource KeyRemapBorderBrush}"
+                  BorderThickness="1" VerticalAlignment="Center" />
+          <TextBlock Classes="subtle" Text="{Binding L[Keys_Legend_Remapped]}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Border Width="10" Height="10" CornerRadius="2.5"
+                  Background="{DynamicResource KeyDisabledBgBrush}"
+                  BorderBrush="{DynamicResource KeyDisabledBorderBrush}"
+                  BorderThickness="1" VerticalAlignment="Center" />
+          <TextBlock Classes="subtle" Text="{Binding L[Keys_Legend_Disabled]}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Path Classes="icon" Width="11" Height="11"
+                Stroke="{DynamicResource KeyProtectedTextBrush}"
+                Data="{StaticResource IconLock}" VerticalAlignment="Center" />
+          <TextBlock Classes="subtle" Text="{Binding L[Keys_Legend_Protected]}" />
         </StackPanel>
       </StackPanel>
+    </Grid>
 
-      <!-- Right Inspector (no outer box, separated by single hairline) -->
-      <Border Grid.Column="1"
-              BorderBrush="{StaticResource DividerBrush}"
-              BorderThickness="1,0,0,0"
-              Padding="24,2,0,0">
-        <ScrollViewer>
-          <StackPanel Spacing="18">
-            <!-- Pick key by pressing it physically -->
-            <Button Classes="secondary" HorizontalAlignment="Stretch"
-                    Classes.picking="{Binding IsPickingKey}"
-                    Content="{Binding PickKeyButtonText}"
-                    Command="{Binding TogglePickKeyCommand}" />
+    <!-- Horizontal 3-Column Bottom Inspector Card -->
+    <Border Grid.Row="2" Classes="card" Padding="22,18">
+      <Grid ColumnDefinitions="1.05*,Auto,1.4*,Auto,1.15*" ColumnSpacing="20">
+        <!-- Column 1: Selected Key, Status Badge, Pick by Press, Technical Codes -->
+        <StackPanel Spacing="12" VerticalAlignment="Top">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <TextBlock FontSize="22" FontWeight="SemiBold"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       Text="{Binding SelectedKey.Label}" />
 
-            <!-- Selected Key Title & Current State -->
-            <StackPanel Spacing="4">
-              <TextBlock FontSize="26" FontWeight="SemiBold" Text="{Binding SelectedKey.Label}" />
-              <TextBlock Classes="muted" Text="{Binding SelectedKey.TargetLabel}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+              <Border Classes="badge" IsVisible="{Binding SelectedKey.IsDefault}">
+                <TextBlock FontSize="11" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="{Binding L[Keys_Legend_Default]}" />
+              </Border>
+              <Border Classes="badge"
+                      Background="{DynamicResource AccentSoftBrush}"
+                      BorderBrush="{DynamicResource AccentBorderBrush}"
+                      IsVisible="{Binding SelectedKey.IsModified}">
+                <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextAccentBrush}"
+                           Text="{Binding SelectedKey.TargetLabel}" />
+              </Border>
+              <Border Classes="badge"
+                      Background="{DynamicResource DangerSoftBrush}"
+                      BorderBrush="{DynamicResource DangerBorderBrush}"
+                      IsVisible="{Binding SelectedKey.IsDisabled}">
+                <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource DangerTextBrush}"
+                           Text="{Binding L[Keys_Legend_Disabled]}" />
+              </Border>
+              <Border Classes="badge" IsVisible="{Binding SelectedKey.IsProtected}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <Path Classes="icon" Width="10" Height="10" Stroke="{DynamicResource TextMutedBrush}"
+                        Data="{StaticResource IconLock}" VerticalAlignment="Center" />
+                  <TextBlock FontSize="11" FontWeight="Medium" Foreground="{DynamicResource TextMutedBrush}"
+                             Text="{Binding L[Keys_Protected]}" />
+                </StackPanel>
+              </Border>
             </StackPanel>
+          </Grid>
 
-            <!-- Protected Key Notice (Fn) -->
-            <StackPanel Orientation="Horizontal" Spacing="8"
-                        IsVisible="{Binding SelectedKey.IsProtected}">
-              <Path Classes="icon" Width="13" Height="13" Stroke="{StaticResource TextMutedBrush}"
-                    Data="{StaticResource IconLock}" VerticalAlignment="Center" />
-              <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding L[Keys_Protected]}" />
-            </StackPanel>
+          <Button Classes="secondary" HorizontalAlignment="Stretch"
+                  Classes.picking="{Binding IsPickingKey}"
+                  Content="{Binding PickKeyButtonText}"
+                  Command="{Binding TogglePickKeyCommand}" />
 
-            <!-- Editable Target Controls -->
-            <StackPanel Spacing="10" IsVisible="{Binding CanEditSelectedKey}">
-              <TextBlock Classes="label" Text="{Binding L[Keys_TargetAction]}" />
+          <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="4">
+            <TextBlock Classes="subtle" FontSize="11" Text="FW" />
+            <TextBlock Grid.Column="1" Classes="mono" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                       Text="{Binding SelectedKey.FirmwareCodeHex}" />
+
+            <TextBlock Grid.Column="2" Classes="subtle" FontSize="11" Text="HID" />
+            <TextBlock Grid.Column="3" Classes="mono" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                       Text="{Binding SelectedKey.HidUsageHex}" />
+
+            <TextBlock Grid.Row="1" Classes="subtle" FontSize="11" Text="Aura" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                       Text="{Binding SelectedKey.AuraCodeHex}" />
+
+            <TextBlock Grid.Row="1" Grid.Column="2" Classes="subtle" FontSize="11" Text="Fn" />
+            <TextBlock Grid.Row="1" Grid.Column="3" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                       TextTrimming="CharacterEllipsis"
+                       Text="{Binding SelectedKey.FnFunction, TargetNullValue=—}" />
+          </Grid>
+        </StackPanel>
+
+        <Border Grid.Column="1" Classes="v-divider" />
+
+        <!-- Column 2: Target Filter, ComboBox, Apply / Reset / Disable (or Protected Notice) -->
+        <Grid Grid.Column="2" VerticalAlignment="Top">
+          <StackPanel Spacing="10" IsVisible="{Binding CanEditSelectedKey}">
+            <TextBlock Classes="label" Text="{Binding L[Keys_TargetAction]}" />
+
+            <Grid ColumnDefinitions="0.85*,1.15*" ColumnSpacing="8">
               <TextBox FontSize="12"
                        Watermark="{Binding L[Keys_SearchTarget]}"
                        Text="{Binding TargetSearchText}" />
-              <ComboBox HorizontalAlignment="Stretch"
+              <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
                         ItemsSource="{Binding FilteredKeyTargets}"
                         SelectedItem="{Binding SelectedKeyTarget}">
                 <ComboBox.ItemTemplate>
@@ -148,113 +204,90 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
+            </Grid>
 
+            <Grid ColumnDefinitions="1.1*,1*,1*" ColumnSpacing="8">
               <Button Classes="primary" HorizontalAlignment="Stretch"
-                      Margin="0,4,0,0"
                       Content="{Binding L[Common_Apply]}"
                       Command="{Binding ApplySelectedKeyCommand}" />
+              <Button Grid.Column="1" Classes="secondary" HorizontalAlignment="Stretch"
+                      Content="{Binding L[Common_Reset]}"
+                      Command="{Binding ResetSelectedKeyCommand}" />
+              <Button Grid.Column="2" Classes="danger" HorizontalAlignment="Stretch"
+                      Content="{Binding L[Common_Disable]}"
+                      Command="{Binding DisableSelectedKeyCommand}" />
+            </Grid>
 
-              <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                <Button Classes="secondary" HorizontalAlignment="Stretch"
-                        Content="{Binding L[Common_Reset]}"
-                        Command="{Binding ResetSelectedKeyCommand}" />
-                <Button Grid.Column="1" Classes="danger" HorizontalAlignment="Stretch"
-                        Content="{Binding L[Common_Disable]}"
-                        Command="{Binding DisableSelectedKeyCommand}" />
-              </Grid>
-
-              <TextBlock Classes="subtle" TextWrapping="Wrap"
-                         IsVisible="{Binding ShowWriteHint}"
-                         Text="{Binding WriteHint}" />
-            </StackPanel>
-
-            <Border Classes="divider" />
-
-            <!-- Collapsed Technical Details -->
-            <Expander IsExpanded="False">
-              <Expander.Header>
-                <TextBlock FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextMutedBrush}"
-                           Text="{Binding L[Common_Details]}" />
-              </Expander.Header>
-              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8" Margin="0,4,0,0">
-                <TextBlock Classes="subtle" Text="{Binding L[Keys_FirmwareCode]}" />
-                <TextBlock Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
-                           Text="{Binding SelectedKey.FirmwareCodeHex}" />
-
-                <TextBlock Grid.Row="1" Classes="subtle" Text="{Binding L[Keys_HidUsage]}" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
-                           Text="{Binding SelectedKey.HidUsageHex}" />
-
-                <TextBlock Grid.Row="2" Classes="subtle" Text="{Binding L[Keys_AuraAddress]}" />
-                <TextBlock Grid.Row="2" Grid.Column="1" Classes="mono" Foreground="{StaticResource TextSecondaryBrush}"
-                           Text="{Binding SelectedKey.AuraCodeHex}" />
-
-                <TextBlock Grid.Row="3" Classes="subtle" Text="{Binding L[Keys_FnFunction]}" />
-                <TextBlock Grid.Row="3" Grid.Column="1" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
-                           Text="{Binding SelectedKey.FnFunction, TargetNullValue=—}" />
-              </Grid>
-            </Expander>
-
-            <Border Classes="divider" />
-
-            <!-- Discreet Host-Side Gaming Mode -->
-            <StackPanel Spacing="8">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                <StackPanel Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Classes="label" Text="{Binding L[Gaming_Title]}" />
-                  <TextBlock Classes="subtle"
-                             Classes.gaming-active="{Binding IsGamingModeHookActive}"
-                             Text="{Binding GamingModeStatusText}" />
-                </StackPanel>
-                <ToggleSwitch Grid.Column="1"
-                              OnContent="{Binding L[Common_On]}"
-                              OffContent="{Binding L[Common_Off]}"
-                              IsChecked="{Binding GamingModeEnabled}" />
-              </Grid>
-
-              <TextBlock Classes="subtle"
-                         Foreground="#F87171"
-                         TextWrapping="Wrap"
-                         IsVisible="{Binding HasGamingModeError}"
-                         Text="{Binding GamingModeErrorText}" />
-
-              <Expander IsExpanded="False">
-                <Expander.Header>
-                  <TextBlock FontSize="12" FontWeight="Medium" Foreground="{StaticResource TextMutedBrush}"
-                             Text="{Binding L[Gaming_Options]}" />
-                </Expander.Header>
-                <StackPanel Spacing="6" Margin="0,4,0,0">
-                  <CheckBox FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
-                            Content="{Binding L[Gaming_BlockWin]}"
-                            IsChecked="{Binding GamingModeBlockWin}" />
-                  <CheckBox FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
-                            Content="{Binding L[Gaming_BlockAltTab]}"
-                            IsChecked="{Binding GamingModeBlockAltTab}" />
-                  <CheckBox FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
-                            Content="{Binding L[Gaming_BlockAltF4]}"
-                            IsChecked="{Binding GamingModeBlockAltF4}" />
-                  <CheckBox FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
-                            Content="{Binding L[Gaming_FullscreenOnly]}"
-                            IsChecked="{Binding GamingModeFullscreenOnly}" />
-                  <TextBlock Classes="subtle" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0"
-                             Text="{Binding L[Gaming_Note]}" />
-                </StackPanel>
-              </Expander>
-            </StackPanel>
+            <TextBlock Classes="subtle" FontSize="11" TextWrapping="Wrap"
+                       IsVisible="{Binding ShowWriteHint}"
+                       Text="{Binding WriteHint}" />
           </StackPanel>
-        </ScrollViewer>
-      </Border>
-    </Grid>
+
+          <StackPanel Spacing="8" VerticalAlignment="Center" Margin="0,12,0,0"
+                      IsVisible="{Binding SelectedKey.IsProtected}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Path Classes="icon" Width="15" Height="15" Stroke="{DynamicResource TextMutedBrush}"
+                    Data="{StaticResource IconLock}" VerticalAlignment="Center" />
+              <TextBlock FontSize="13.5" FontWeight="SemiBold" Text="{Binding L[Keys_Protected]}" />
+            </StackPanel>
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="{Binding SelectedKey.ToolTipText}" />
+          </StackPanel>
+        </Grid>
+
+        <Border Grid.Column="3" Classes="v-divider" />
+
+        <!-- Column 3: Host-Side Gaming Mode -->
+        <StackPanel Grid.Column="4" Spacing="10" VerticalAlignment="Top">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="label" Text="{Binding L[Gaming_Title]}" />
+              <TextBlock Classes="subtle" FontSize="11"
+                         Classes.gaming-active="{Binding IsGamingModeHookActive}"
+                         Text="{Binding GamingModeStatusText}" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1"
+                          OnContent="{Binding L[Common_On]}"
+                          OffContent="{Binding L[Common_Off]}"
+                          IsChecked="{Binding GamingModeEnabled}" />
+          </Grid>
+
+          <TextBlock Classes="subtle" FontSize="11"
+                     Foreground="{DynamicResource DangerTextBrush}"
+                     TextWrapping="Wrap"
+                     IsVisible="{Binding HasGamingModeError}"
+                     Text="{Binding GamingModeErrorText}" />
+
+          <UniformGrid Columns="2" RowSpacing="4" ColumnSpacing="8">
+            <CheckBox FontSize="11.5"
+                      Content="{Binding L[Gaming_BlockWin]}"
+                      IsChecked="{Binding GamingModeBlockWin}" />
+            <CheckBox FontSize="11.5"
+                      Content="{Binding L[Gaming_BlockAltTab]}"
+                      IsChecked="{Binding GamingModeBlockAltTab}" />
+            <CheckBox FontSize="11.5"
+                      Content="{Binding L[Gaming_BlockAltF4]}"
+                      IsChecked="{Binding GamingModeBlockAltF4}" />
+            <CheckBox FontSize="11.5"
+                      Content="{Binding L[Gaming_FullscreenOnly]}"
+                      IsChecked="{Binding GamingModeFullscreenOnly}" />
+          </UniformGrid>
+
+          <TextBlock Classes="subtle" FontSize="10.5" TextWrapping="Wrap"
+                     Text="{Binding L[Gaming_Note]}" />
+        </StackPanel>
+      </Grid>
+    </Border>
   </Grid>
 
   <UserControl.Styles>
     <Style Selector="Button.picking /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#16282E" />
-      <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextAccentBrush}" />
     </Style>
     <Style Selector="TextBlock.gaming-active">
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextAccentBrush}" />
     </Style>
   </UserControl.Styles>
 </UserControl>

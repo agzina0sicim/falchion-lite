@@ -12,12 +12,6 @@ namespace Falchion.App.Views;
 
 public sealed partial class PowerView : UserControl
 {
-    private static readonly SolidColorBrush GuideBrush = new(Color.Parse("#242933"));
-    private static readonly SolidColorBrush LineBrush = new(Color.Parse("#2EC4D6"));
-    private static readonly SolidColorBrush FillBrush = new(Color.Parse("#1F2EC4D6"));
-    private static readonly SolidColorBrush ChargeDotBrush = new(Color.Parse("#34D399"));
-    private static readonly SolidColorBrush LabelBrush = new(Color.Parse("#5F6775"));
-
     private MainViewModel? _vm;
 
     public PowerView()
@@ -25,7 +19,37 @@ public sealed partial class PowerView : UserControl
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
         SizeChanged += (_, _) => RenderBatteryChart();
-        Unloaded += (_, _) => DetachViewModel();
+        Loaded += OnLoaded;
+        ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object? sender, RoutedEventArgs e)
+    {
+        RenderBatteryChart();
+    }
+
+    private void OnActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        RenderBatteryChart();
+    }
+
+    private void OnUnloaded(object? sender, RoutedEventArgs e)
+    {
+        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+        Loaded -= OnLoaded;
+        Unloaded -= OnUnloaded;
+        DetachViewModel();
+    }
+
+    private IBrush ResolveBrush(string key, string fallbackHex)
+    {
+        var theme = ActualThemeVariant;
+        if (this.TryFindResource(key, theme, out var res) && res is IBrush brush)
+            return brush;
+        if (Application.Current is not null && Application.Current.TryFindResource(key, theme, out var appRes) && appRes is IBrush appBrush)
+            return appBrush;
+        return new SolidColorBrush(Color.Parse(fallbackHex));
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)
@@ -58,6 +82,12 @@ public sealed partial class PowerView : UserControl
         if (width < 40 || height < 24)
             return;
 
+        var guideBrush = ResolveBrush("ChartGridBrush", "#DDE3EC");
+        var lineBrush = ResolveBrush("AccentBrush", "#2563EB");
+        var fillBrush = ResolveBrush("ChartFillBrush", "#242563EB");
+        var chargeDotBrush = ResolveBrush("SuccessBrush", "#16A34A");
+        var labelBrush = ResolveBrush("ChartLabelBrush", "#646E7E");
+
         const double padLeft = 30;
         const double padRight = 6;
         const double padTop = 6;
@@ -72,7 +102,7 @@ public sealed partial class PowerView : UserControl
             {
                 StartPoint = new Point(padLeft, y),
                 EndPoint = new Point(width - padRight, y),
-                Stroke = GuideBrush,
+                Stroke = guideBrush,
                 StrokeThickness = 1
             });
 
@@ -80,7 +110,7 @@ public sealed partial class PowerView : UserControl
             {
                 Text = $"{pct}%",
                 FontSize = 9.5,
-                Foreground = LabelBrush
+                Foreground = labelBrush
             };
             Canvas.SetLeft(lbl, 0);
             Canvas.SetTop(lbl, Math.Max(0, y - 6));
@@ -116,13 +146,13 @@ public sealed partial class PowerView : UserControl
             BatteryChartCanvas.Children.Add(new Polygon
             {
                 Points = polyPoints,
-                Fill = FillBrush
+                Fill = fillBrush
             });
 
             BatteryChartCanvas.Children.Add(new Polyline
             {
                 Points = linePoints,
-                Stroke = LineBrush,
+                Stroke = lineBrush,
                 StrokeThickness = 1.75
             });
         }
@@ -138,7 +168,7 @@ public sealed partial class PowerView : UserControl
             {
                 Width = isCharging ? 5 : 4,
                 Height = isCharging ? 5 : 4,
-                Fill = isCharging ? ChargeDotBrush : LineBrush
+                Fill = isCharging ? chargeDotBrush : lineBrush
             };
             Canvas.SetLeft(dot, pt.X - dot.Width / 2);
             Canvas.SetTop(dot, pt.Y - dot.Height / 2);

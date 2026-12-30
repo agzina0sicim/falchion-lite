@@ -7,173 +7,183 @@
              x:Class="Falchion.App.Views.TouchView"
              x:DataType="vm:MainViewModel"
              x:Name="Root">
-  <Grid RowDefinitions="Auto,*" RowSpacing="24">
-    <!-- Minimal Header -->
-    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-      <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-        <TextBlock Classes="page-title" Text="{Binding L[Touch_Title]}" />
-        <TextBlock Classes="subtle" VerticalAlignment="Center" Text="{Binding L[State_LocalOnly]}" />
-      </StackPanel>
-      <TextBlock Grid.Column="1" FontSize="12.5" VerticalAlignment="Center"
-                 Foreground="{StaticResource AccentBrush}"
-                 IsVisible="{Binding HasModifiedTouch}">
-        <Run Text="{Binding ModifiedTouchCount}" />
-        <Run Text=" · " />
-        <Run Text="{Binding L[Keys_Legend_Remapped]}" />
-      </TextBlock>
-    </Grid>
-
-    <!-- Two-Column Layout: Graphic Touch Bar + 5 Flat Rows | Hairline-Separated Controls -->
-    <Grid Grid.Row="1" ColumnDefinitions="*,300" ColumnSpacing="0">
-      <!-- Left: Slim Graphic Bar + 5 Clean Rows -->
-      <Grid RowDefinitions="Auto,Auto" RowSpacing="12" VerticalAlignment="Top" Margin="0,4,36,0">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="28">
-          <!-- Minimalist vertical touch strip graphic -->
-          <Border Width="8" Height="312" CornerRadius="4"
-                  Background="{StaticResource BgSurfaceBrush}"
-                  VerticalAlignment="Center">
-            <Border Width="8" Height="168" CornerRadius="4"
-                    Background="{StaticResource AccentBrush}"
-                    Opacity="0.65"
-                    VerticalAlignment="Center"
-                    Classes.battery="{Binding IsTouchLedBatteryMode}" />
+  <ScrollViewer>
+    <Grid RowDefinitions="Auto,Auto" RowSpacing="20" Margin="0,0,8,12">
+      <!-- Header -->
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Classes="page-title" Text="{Binding L[Touch_Title]}" />
+          <Border Classes="badge" VerticalAlignment="Center">
+            <TextBlock Classes="subtle" FontSize="11" Text="{Binding L[State_LocalOnly]}" />
           </Border>
-
-          <!-- 5 Flat Zone Rows -->
-          <ItemsControl Grid.Column="1" ItemsSource="{Binding TouchZones}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:TouchZoneViewModel">
-                <StackPanel>
-                  <Button Click="OnZoneButtonClick"
-                          Classes="zone-row"
-                          Padding="14,16"
-                          CornerRadius="8"
-                          HorizontalAlignment="Stretch"
-                          HorizontalContentAlignment="Stretch"
-                          Classes.selected="{Binding IsSelected}"
-                          Classes.modified="{Binding IsModified}"
-                          Classes.disabled-zone="{Binding IsDisabled}">
-                    <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="14">
-                      <Path Classes="icon" Width="15" Height="15"
-                            VerticalAlignment="Center"
-                            Data="{Binding IconKey, Converter={x:Static conv:ResourceGeometryConverter.Instance}}" />
-
-                      <TextBlock Grid.Column="1" FontSize="13.5" FontWeight="Medium"
-                                 VerticalAlignment="Center" Text="{Binding DisplayLabel}" />
-
-                      <TextBlock Grid.Column="2" FontSize="12.5"
-                                 VerticalAlignment="Center"
-                                 Foreground="{StaticResource TextMutedBrush}"
-                                 Classes.val-modified="{Binding IsModified}"
-                                 Classes.val-disabled="{Binding IsDisabled}"
-                                 Text="{Binding TargetLabel}" />
-                    </Grid>
-                  </Button>
-                  <Border Classes="divider" Margin="14,0" Opacity="0.65" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </Grid>
-
-        <TextBlock Grid.Row="1" Classes="subtle" Margin="36,0,0,0" TextWrapping="Wrap"
-                   Text="{Binding L[Touch_Note]}" />
+        </StackPanel>
+        <TextBlock Grid.Column="1" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center"
+                   Foreground="{DynamicResource TextAccentBrush}"
+                   IsVisible="{Binding HasModifiedTouch}">
+          <Run Text="{Binding ModifiedTouchCount}" />
+          <Run Text=" · " />
+          <Run Text="{Binding L[Keys_Legend_Remapped]}" />
+        </TextBlock>
       </Grid>
 
-      <!-- Right Controls: Zone Assignment + Compact LED Segmented Control -->
-      <Border Grid.Column="1"
-              BorderBrush="{StaticResource DividerBrush}"
-              BorderThickness="1,0,0,0"
-              Padding="28,2,0,0">
-        <StackPanel Spacing="24">
-          <!-- Selected Zone Editor -->
-          <StackPanel Spacing="14">
-            <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding SelectedTouchZone.DisplayLabel}" />
+      <!-- Two-Column Nordic Daylight Cards -->
+      <Grid Grid.Row="1" ColumnDefinitions="1.25*,*" ColumnSpacing="20">
+        <!-- Left Card: Slim Graphic Touch Bar + 5 Clickable Zone Cards -->
+        <Border Classes="card" Padding="24">
+          <StackPanel Spacing="18">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="26">
+              <!-- Vertical touch bar indicator -->
+              <Border Width="10" Height="340" CornerRadius="5"
+                      Background="{DynamicResource StripTrackBrush}"
+                      VerticalAlignment="Center">
+                <Border Width="10" Height="186" CornerRadius="5"
+                        Background="{DynamicResource AccentBrush}"
+                        Opacity="0.8"
+                        VerticalAlignment="Center"
+                        Classes.battery="{Binding IsTouchLedBatteryMode}" />
+              </Border>
 
-            <StackPanel Spacing="8">
-              <TextBlock Classes="label" Text="{Binding L[Touch_Action]}" />
-              <ComboBox HorizontalAlignment="Stretch"
-                        ItemsSource="{Binding VerifiedTargets}"
-                        SelectedItem="{Binding SelectedTouchTarget}">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="models:ChoiceOption`1">
-                    <TextBlock>
-                      <TextBlock.Text>
-                        <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
-                          <Binding />
-                          <Binding Path="Language" Source="{x:Static svc:AppLocalizer.Shared}" />
-                        </MultiBinding>
-                      </TextBlock.Text>
-                    </TextBlock>
+              <!-- 5 Clickable Zone Cards -->
+              <ItemsControl Grid.Column="1" ItemsSource="{Binding TouchZones}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TouchZoneViewModel">
+                    <Button Click="OnZoneButtonClick"
+                            Classes="zone-card"
+                            Margin="0,0,0,10"
+                            Padding="16,15"
+                            CornerRadius="12"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            Classes.selected="{Binding IsSelected}"
+                            Classes.modified="{Binding IsModified}"
+                            Classes.disabled-zone="{Binding IsDisabled}">
+                      <Grid ColumnDefinitions="26,*,Auto" ColumnSpacing="14">
+                        <Border Width="28" Height="28" CornerRadius="8"
+                                Classes="zone-icon-box"
+                                Background="{DynamicResource BgElevatedBrush}">
+                          <Path Classes="icon" Width="14" Height="14"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Data="{Binding IconKey, Converter={x:Static conv:ResourceGeometryConverter.Instance}}" />
+                        </Border>
+
+                        <TextBlock Grid.Column="1" FontSize="13.5" FontWeight="Medium"
+                                   VerticalAlignment="Center" Text="{Binding DisplayLabel}" />
+
+                        <TextBlock Grid.Column="2" FontSize="12.5" FontWeight="Medium"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   Classes.val-modified="{Binding IsModified}"
+                                   Classes.val-disabled="{Binding IsDisabled}"
+                                   Text="{Binding TargetLabel}" />
+                      </Grid>
+                    </Button>
                   </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-            </StackPanel>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
 
-            <StackPanel Spacing="8">
-              <Button Classes="primary" HorizontalAlignment="Stretch"
-                      Content="{Binding L[Common_Apply]}"
-                      Command="{Binding ApplySelectedTouchZoneCommand}" />
-              <Button Classes="secondary" HorizontalAlignment="Stretch"
-                      Content="{Binding L[Common_Reset]}"
-                      Command="{Binding ResetSelectedTouchZoneCommand}" />
-            </StackPanel>
+            <TextBlock Classes="subtle" TextWrapping="Wrap"
+                       Text="{Binding L[Touch_Note]}" />
           </StackPanel>
+        </Border>
 
-          <Border Classes="divider" />
+        <!-- Right Card: Selected Zone Editor + LED Mode Segmented Control -->
+        <Border Grid.Column="1" Classes="card" Padding="24" VerticalAlignment="Top">
+          <StackPanel Spacing="22">
+            <StackPanel Spacing="14">
+              <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding SelectedTouchZone.DisplayLabel}" />
 
-          <!-- Compact Touch-LED Mode Segmented Control -->
-          <StackPanel Spacing="10">
-            <TextBlock Classes="label" Text="{Binding L[Touch_BarLighting]}" />
-            <Border Classes="segmented">
-              <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
-                <Button Click="OnBatteryLedModeClick"
-                        Classes="seg-btn"
-                        Classes.active="{Binding IsTouchLedBatteryMode}"
-                        IsEnabled="{Binding CanWrite}"
-                        Content="{Binding L[Touch_BatteryLevel]}" />
-                <Button Grid.Column="1"
-                        Click="OnSyncLedModeClick"
-                        Classes="seg-btn"
-                        Classes.active="{Binding IsTouchLedSyncMode}"
-                        IsEnabled="{Binding CanWrite}"
-                        Content="{Binding L[Touch_Synced]}" />
+              <StackPanel Spacing="8">
+                <TextBlock Classes="label" Text="{Binding L[Touch_Action]}" />
+                <ComboBox HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding VerifiedTargets}"
+                          SelectedItem="{Binding SelectedTouchTarget}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="models:ChoiceOption`1">
+                      <TextBlock>
+                        <TextBlock.Text>
+                          <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
+                            <Binding />
+                            <Binding Path="Language" Source="{x:Static svc:AppLocalizer.Shared}" />
+                          </MultiBinding>
+                        </TextBlock.Text>
+                      </TextBlock>
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,4,0,0">
+                <Button Classes="primary" HorizontalAlignment="Stretch"
+                        Content="{Binding L[Common_Apply]}"
+                        Command="{Binding ApplySelectedTouchZoneCommand}" />
+                <Button Grid.Column="1" Classes="secondary" HorizontalAlignment="Stretch"
+                        Content="{Binding L[Common_Reset]}"
+                        Command="{Binding ResetSelectedTouchZoneCommand}" />
               </Grid>
-            </Border>
-          </StackPanel>
+            </StackPanel>
 
-          <TextBlock Classes="subtle" TextWrapping="Wrap"
-                     IsVisible="{Binding ShowWriteHint}"
-                     Text="{Binding WriteHint}" />
-        </StackPanel>
-      </Border>
+            <Border Classes="divider" />
+
+            <!-- Touch-LED Mode Segmented Control -->
+            <StackPanel Spacing="10">
+              <TextBlock Classes="label" Text="{Binding L[Touch_BarLighting]}" />
+              <Border Classes="segmented">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="3">
+                  <Button Click="OnBatteryLedModeClick"
+                          Classes="seg-btn"
+                          Classes.active="{Binding IsTouchLedBatteryMode}"
+                          IsEnabled="{Binding CanWrite}"
+                          Content="{Binding L[Touch_BatteryLevel]}" />
+                  <Button Grid.Column="1"
+                          Click="OnSyncLedModeClick"
+                          Classes="seg-btn"
+                          Classes.active="{Binding IsTouchLedSyncMode}"
+                          IsEnabled="{Binding CanWrite}"
+                          Content="{Binding L[Touch_Synced]}" />
+                </Grid>
+              </Border>
+            </StackPanel>
+
+            <TextBlock Classes="subtle" TextWrapping="Wrap"
+                       IsVisible="{Binding ShowWriteHint}"
+                       Text="{Binding WriteHint}" />
+          </StackPanel>
+        </Border>
+      </Grid>
     </Grid>
-  </Grid>
+  </ScrollViewer>
 
   <UserControl.Styles>
-    <Style Selector="Button.zone-row">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderBrush" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
+    <Style Selector="Button.zone-card">
+      <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
     </Style>
-    <Style Selector="Button.zone-row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BgSurfaceBrush}" />
+    <Style Selector="Button.zone-card:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BgElevatedBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
     </Style>
-    <Style Selector="Button.zone-row.selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#171C22" />
+    <Style Selector="Button.zone-card.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
     </Style>
-    <Style Selector="Button.zone-row.selected Path.icon">
-      <Setter Property="Stroke" Value="{StaticResource AccentBrush}" />
+    <Style Selector="Button.zone-card.selected Border.zone-icon-box">
+      <Setter Property="Background" Value="{DynamicResource BgSurfaceBrush}" />
+    </Style>
+    <Style Selector="Button.zone-card.selected Path.icon">
+      <Setter Property="Stroke" Value="{DynamicResource TextAccentBrush}" />
     </Style>
     <Style Selector="TextBlock.val-modified">
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextAccentBrush}" />
     </Style>
     <Style Selector="TextBlock.val-disabled">
-      <Setter Property="Foreground" Value="#E87979" />
+      <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
     <Style Selector="Border.battery">
-      <Setter Property="Background" Value="{StaticResource SuccessBrush}" />
-      <Setter Property="Opacity" Value="0.6" />
+      <Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
+      <Setter Property="Opacity" Value="0.8" />
     </Style>
   </UserControl.Styles>
 </UserControl>

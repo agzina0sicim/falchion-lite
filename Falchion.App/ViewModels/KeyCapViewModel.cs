@@ -55,6 +55,7 @@ public sealed partial class KeyCapViewModel : ObservableObject
     public double Height { get; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDefault))]
     [NotifyPropertyChangedFor(nameof(IsModified))]
     [NotifyPropertyChangedFor(nameof(IsDisabled))]
     [NotifyPropertyChangedFor(nameof(TargetLabel))]
@@ -65,6 +66,7 @@ public sealed partial class KeyCapViewModel : ObservableObject
     [ObservableProperty]
     private bool _isSelected;
 
+    public bool IsDefault => !IsProtected && CurrentTargetCode == VerifiedCommands.TargetDefault;
     public bool IsModified => !IsProtected && CurrentTargetCode != VerifiedCommands.TargetDefault && !IsDisabled;
     public bool IsDisabled => !IsProtected && CurrentTargetCode == VerifiedCommands.TargetDisabled;
     public string TargetLabel => IsProtected ? _localizer["Keys_Protected"] : _localizer.TranslateTarget(CurrentTargetCode);

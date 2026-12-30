@@ -11,26 +11,6 @@ namespace Falchion.App.Views;
 
 public sealed partial class KeysView : UserControl
 {
-    private static readonly SolidColorBrush BgDefault = new(Color.Parse("#1B1E25"));
-    private static readonly SolidColorBrush BgHover = new(Color.Parse("#232730"));
-    private static readonly SolidColorBrush BgModified = new(Color.Parse("#132A30"));
-    private static readonly SolidColorBrush BgDisabled = new(Color.Parse("#2B1A1D"));
-    private static readonly SolidColorBrush BgProtected = new(Color.Parse("#16181D"));
-    private static readonly SolidColorBrush BgSelected = new(Color.Parse("#173138"));
-
-    private static readonly SolidColorBrush BorderDefault = new(Color.Parse("#282D37"));
-    private static readonly SolidColorBrush BorderHover = new(Color.Parse("#3B4250"));
-    private static readonly SolidColorBrush BorderModified = new(Color.Parse("#228B98"));
-    private static readonly SolidColorBrush BorderDisabled = new(Color.Parse("#8B3740"));
-    private static readonly SolidColorBrush BorderProtected = new(Color.Parse("#20242C"));
-    private static readonly SolidColorBrush BorderSelected = new(Color.Parse("#2EC4D6"));
-
-    private static readonly SolidColorBrush TextPrimary = new(Color.Parse("#E4E7EC"));
-    private static readonly SolidColorBrush TextMuted = new(Color.Parse("#6B7280"));
-    private static readonly SolidColorBrush TextProtected = new(Color.Parse("#565D6A"));
-    private static readonly SolidColorBrush TextAccent = new(Color.Parse("#2EC4D6"));
-    private static readonly SolidColorBrush TextDanger = new(Color.Parse("#E87979"));
-
     private static readonly Geometry LockGeometry =
         StreamGeometry.Parse("M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z M8.5 11V8a3.5 3.5 0 1 1 7 0v3");
 
@@ -38,17 +18,100 @@ public sealed partial class KeysView : UserControl
     private readonly List<KeyCapViewModel> _subscribedKeys = [];
     private MainViewModel? _vm;
 
+    private IBrush _bgDefault = Brushes.Transparent;
+    private IBrush _bgHover = Brushes.Transparent;
+    private IBrush _bgModified = Brushes.Transparent;
+    private IBrush _bgDisabled = Brushes.Transparent;
+    private IBrush _bgProtected = Brushes.Transparent;
+    private IBrush _bgSelected = Brushes.Transparent;
+
+    private IBrush _borderDefault = Brushes.Transparent;
+    private IBrush _borderHover = Brushes.Transparent;
+    private IBrush _borderModified = Brushes.Transparent;
+    private IBrush _borderDisabled = Brushes.Transparent;
+    private IBrush _borderProtected = Brushes.Transparent;
+    private IBrush _borderSelected = Brushes.Transparent;
+
+    private IBrush _textPrimary = Brushes.Transparent;
+    private IBrush _textMuted = Brushes.Transparent;
+    private IBrush _textProtected = Brushes.Transparent;
+    private IBrush _textAccent = Brushes.Transparent;
+    private IBrush _textDanger = Brushes.Transparent;
+
     public KeysView()
     {
         InitializeComponent();
+        RefreshThemeBrushes();
         DataContextChanged += OnDataContextChanged;
-        Unloaded += (_, _) => DetachKeys();
+        Loaded += OnLoaded;
+        ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        RefreshThemeBrushes();
+        RefreshAllKeyStyles();
+    }
+
+    private void OnActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        RefreshThemeBrushes();
+        RefreshAllKeyStyles();
+    }
+
+    private void OnUnloaded(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+        Loaded -= OnLoaded;
+        Unloaded -= OnUnloaded;
+        DetachKeys();
+    }
+
+    private void RefreshThemeBrushes()
+    {
+        _bgDefault = ResolveBrush("KeyBgBrush", "#FFFFFF");
+        _bgHover = ResolveBrush("KeyHoverBgBrush", "#F1F5F9");
+        _bgModified = ResolveBrush("KeyRemapBgBrush", "#E5EEFF");
+        _bgDisabled = ResolveBrush("KeyDisabledBgBrush", "#FEE2E2");
+        _bgProtected = ResolveBrush("KeyProtectedBgBrush", "#E2E6EC");
+        _bgSelected = ResolveBrush("KeySelectedBgBrush", "#DBEAFE");
+
+        _borderDefault = ResolveBrush("KeyBorderBrush", "#CFD6E0");
+        _borderHover = ResolveBrush("KeyHoverBorderBrush", "#94A3B8");
+        _borderModified = ResolveBrush("KeyRemapBorderBrush", "#2563EB");
+        _borderDisabled = ResolveBrush("KeyDisabledBorderBrush", "#DC2626");
+        _borderProtected = ResolveBrush("KeyProtectedBorderBrush", "#C8D0DC");
+        _borderSelected = ResolveBrush("KeySelectedBorderBrush", "#1D4ED8");
+
+        _textPrimary = ResolveBrush("KeyTextBrush", "#14171C");
+        _textMuted = ResolveBrush("TextMutedBrush", "#747E8E");
+        _textProtected = ResolveBrush("KeyProtectedTextBrush", "#647082");
+        _textAccent = ResolveBrush("TextAccentBrush", "#1D4ED8");
+        _textDanger = ResolveBrush("DangerTextBrush", "#B91C1C");
+    }
+
+    private IBrush ResolveBrush(string key, string fallbackHex)
+    {
+        var theme = ActualThemeVariant;
+        if (this.TryFindResource(key, theme, out var res) && res is IBrush brush)
+            return brush;
+        if (Application.Current is not null && Application.Current.TryFindResource(key, theme, out var appRes) && appRes is IBrush appBrush)
+            return appBrush;
+        return new SolidColorBrush(Color.Parse(fallbackHex));
+    }
+
+    private void RefreshAllKeyStyles()
+    {
+        foreach (var updater in _styleUpdaters.Values)
+            updater();
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
         DetachKeys();
         _vm = DataContext as MainViewModel;
+        RefreshThemeBrushes();
         BuildKeyboard();
     }
 
@@ -130,7 +193,7 @@ public sealed partial class KeysView : UserControl
                 Width = 9,
                 Height = 9,
                 Stretch = Stretch.Uniform,
-                Stroke = TextProtected,
+                Stroke = _textProtected,
                 StrokeThickness = 1.9,
                 StrokeLineCap = PenLineCap.Round,
                 StrokeJoin = PenLineJoin.Round,
@@ -147,7 +210,7 @@ public sealed partial class KeysView : UserControl
         {
             Width = key.Width,
             Height = key.Height,
-            CornerRadius = new CornerRadius(6),
+            CornerRadius = new CornerRadius(7),
             BorderThickness = new Thickness(1),
             Cursor = new Cursor(StandardCursorType.Hand),
             Child = grid
@@ -171,7 +234,7 @@ public sealed partial class KeysView : UserControl
             subLabel.Foreground = subFg;
             subLabel.IsVisible = !key.IsProtected && !string.IsNullOrEmpty(subText);
             if (lockIcon is not null)
-                lockIcon.Stroke = key.IsSelected ? TextAccent : TextProtected;
+                lockIcon.Stroke = key.IsSelected ? _textAccent : _textProtected;
             ToolTip.SetTip(border, key.ToolTipText);
         }
 
@@ -248,31 +311,31 @@ public sealed partial class KeysView : UserControl
         return container;
     }
 
-    private static (IBrush Bg, IBrush Stroke, double Thickness, IBrush Fg, string SubText, IBrush SubFg)
+    private (IBrush Bg, IBrush Stroke, double Thickness, IBrush Fg, string SubText, IBrush SubFg)
         ResolveVisualState(KeyCapViewModel key, bool isHovered)
     {
         if (key.IsProtected)
         {
-            return (BgProtected, key.IsSelected ? BorderSelected : BorderProtected,
-                key.IsSelected ? 1.5 : 1.0, TextProtected, string.Empty, TextProtected);
+            return (_bgProtected, key.IsSelected ? _borderSelected : _borderProtected,
+                key.IsSelected ? 1.5 : 1.0, _textProtected, string.Empty, _textProtected);
         }
 
         if (key.IsDisabled)
         {
-            return (BgDisabled, key.IsSelected ? BorderSelected : BorderDisabled,
-                key.IsSelected ? 1.5 : 1.0, TextDanger, key.TargetShortLabel, TextDanger);
+            return (_bgDisabled, key.IsSelected ? _borderSelected : _borderDisabled,
+                key.IsSelected ? 1.5 : 1.0, _textDanger, key.TargetShortLabel, _textDanger);
         }
 
         if (key.IsModified)
         {
-            return (key.IsSelected ? BgSelected : BgModified, key.IsSelected ? BorderSelected : BorderModified,
-                key.IsSelected ? 1.5 : 1.0, TextPrimary, key.TargetShortLabel, TextAccent);
+            return (key.IsSelected ? _bgSelected : _bgModified, key.IsSelected ? _borderSelected : _borderModified,
+                key.IsSelected ? 1.5 : 1.0, _textPrimary, key.TargetShortLabel, _textAccent);
         }
 
         if (key.IsSelected)
-            return (BgSelected, BorderSelected, 1.5, TextPrimary, string.Empty, TextAccent);
+            return (_bgSelected, _borderSelected, 1.5, _textPrimary, string.Empty, _textAccent);
 
-        return (isHovered ? BgHover : BgDefault, isHovered ? BorderHover : BorderDefault,
-            1.0, TextPrimary, string.Empty, TextMuted);
+        return (isHovered ? _bgHover : _bgDefault, isHovered ? _borderHover : _borderDefault,
+            1.0, _textPrimary, string.Empty, _textMuted);
     }
 }

@@ -15,6 +15,7 @@ internal sealed record AppSettings
     public bool UpdateNotificationEnabled { get; init; } = true;
     public bool CrashLogEnabled { get; init; } = true;
     public string Language { get; init; } = "en";
+    public string ThemeMode { get; init; } = "system";
     public List<string> FavoriteColors { get; init; } = [];
     public bool LiveColorPreview { get; init; }
     public string? SkippedUpdateVersion { get; init; }

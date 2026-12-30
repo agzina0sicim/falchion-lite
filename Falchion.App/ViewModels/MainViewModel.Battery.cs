@@ -25,6 +25,12 @@ public sealed partial class MainViewModel
     private string _batteryLightingCompareText = string.Empty;
 
     [ObservableProperty]
+    private string _batteryLightingOnEstimateText = string.Empty;
+
+    [ObservableProperty]
+    private string _batteryLightingOffEstimateText = string.Empty;
+
+    [ObservableProperty]
     private bool _hasBatteryHistory;
 
     [ObservableProperty]
@@ -99,11 +105,15 @@ public sealed partial class MainViewModel
             HasBatteryComparison = true;
             var onText = estimate.DrainRateLightingOn is { } dOn ? $"{dOn:0.0}%/h" : "—";
             var offText = estimate.DrainRateLightingOff is { } dOff ? $"{dOff:0.0}%/h" : "—";
-            BatteryLightingCompareText = $"{L.Format("Power_BatCompare_On", onText)}  ·  {L.Format("Power_BatCompare_Off", offText)}";
+            BatteryLightingOnEstimateText = L.Format("Power_BatCompare_On", onText);
+            BatteryLightingOffEstimateText = L.Format("Power_BatCompare_Off", offText);
+            BatteryLightingCompareText = $"{BatteryLightingOnEstimateText}  ·  {BatteryLightingOffEstimateText}";
         }
         else
         {
             HasBatteryComparison = false;
+            BatteryLightingOnEstimateText = string.Empty;
+            BatteryLightingOffEstimateText = string.Empty;
             BatteryLightingCompareText = string.Empty;
         }
 
