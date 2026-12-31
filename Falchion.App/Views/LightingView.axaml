@@ -8,86 +8,87 @@
              x:DataType="vm:MainViewModel"
              x:Name="Root">
   <ScrollViewer>
-    <StackPanel Spacing="20" Margin="0,0,10,16">
-      <!-- Header -->
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-          <TextBlock Classes="page-title" Text="{Binding L[Lighting_Title]}" />
-          <Border Classes="badge" VerticalAlignment="Center">
-            <TextBlock Classes="subtle" FontSize="11" Text="{Binding L[State_SessionOnly]}" />
-          </Border>
+    <StackPanel Spacing="14" Margin="0,0,0,8">
+      <!-- Subtle Action Row (no duplicate tab title) -->
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+          <TextBlock Classes="label" Text="{Binding L[Lighting_Effect]}" />
+          <Path Classes="info-icon"
+                Data="{StaticResource IconInfo}"
+                ToolTip.Tip="{Binding L[State_SessionOnly]}" />
         </StackPanel>
-        <Button Grid.Column="1" Classes="secondary" VerticalAlignment="Center"
+        <Button Grid.Column="1" Classes="secondary"
                 Content="{Binding L[Lighting_TurnOff]}"
                 Command="{Binding TurnOffLightingCommand}" />
       </Grid>
 
-      <!-- Two-Column Layout: Effect Card Grid + Per-Key Card | Right Control Card -->
-      <Grid ColumnDefinitions="*,368" ColumnSpacing="20">
-        <!-- Left Column: Effect Cards + Per-Key RGB Card -->
-        <StackPanel Spacing="20">
-          <StackPanel Spacing="12">
-            <TextBlock Classes="label" Text="{Binding L[Lighting_Effect]}" />
-
-            <ItemsControl ItemsSource="{Binding LightingPresets}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <UniformGrid Columns="2" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="models:LightingPresetInfo">
-                  <Button Click="OnPresetClick"
-                          Loaded="OnPresetLoaded"
-                          Classes="preset-item"
-                          Margin="0,0,10,10"
-                          Padding="16,15"
-                          CornerRadius="12"
-                          HorizontalAlignment="Stretch"
-                          HorizontalContentAlignment="Left">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                      <Border Width="26" Height="26" CornerRadius="13"
-                              Background="{DynamicResource BgElevatedBrush}"
-                              BorderBrush="{DynamicResource BorderDefaultBrush}"
-                              BorderThickness="1">
-                        <Ellipse Width="10" Height="10"
-                                 HorizontalAlignment="Center"
-                                 VerticalAlignment="Center"
-                                 Fill="{Binding SwatchHex, Converter={x:Static conv:HexColorToBrushConverter.Instance}}" />
-                      </Border>
-                      <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center">
-                        <TextBlock.Text>
-                          <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
-                            <Binding />
-                            <Binding Path="Language" Source="{x:Static svc:AppLocalizer.Shared}" />
-                          </MultiBinding>
-                        </TextBlock.Text>
-                      </TextBlock>
-                    </StackPanel>
-                  </Button>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
+      <!-- Two-Column Layout: 3-Col Effect Tiles + Per-Key RGB | Right Control Card -->
+      <Grid ColumnDefinitions="*,352" ColumnSpacing="16">
+        <!-- Left Column: Compact 3-Column Effect Grid + Per-Key RGB Card -->
+        <StackPanel Spacing="16">
+          <ItemsControl ItemsSource="{Binding LightingPresets}" Margin="0,0,-8,-8">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="2" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:LightingPresetInfo">
+                <Button Click="OnPresetClick"
+                        Loaded="OnPresetLoaded"
+                        Classes="preset-item"
+                        MinHeight="40"
+                        Margin="0,0,8,8"
+                        Padding="12,6"
+                        CornerRadius="{StaticResource RadiusTile}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Border Width="22" Height="22" CornerRadius="11"
+                            Background="{DynamicResource BgElevatedBrush}"
+                            BorderBrush="{DynamicResource BorderDefaultBrush}"
+                            BorderThickness="1">
+                      <Ellipse Width="9" Height="9"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Fill="{Binding SwatchHex, Converter={x:Static conv:HexColorToBrushConverter.Instance}}" />
+                    </Border>
+                    <TextBlock FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis">
+                      <TextBlock.Text>
+                        <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
+                          <Binding />
+                          <Binding Path="Language" Source="{x:Static svc:AppLocalizer.Shared}" />
+                        </MultiBinding>
+                      </TextBlock.Text>
+                    </TextBlock>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
           <!-- Per-Key RGB Direct Mode Card (C0 81 × 10 → C0 82 90 ACK) -->
-          <Border Classes="card" Margin="0,0,10,0" Padding="22,20">
+          <Border Classes="card" Padding="20,18">
             <StackPanel Spacing="14">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                 <TextBlock Classes="section-title" VerticalAlignment="Center" Text="{Binding L[Lighting_DirectTitle]}" />
-                <TextBlock Grid.Column="1" Classes="subtle" FontSize="11.5" VerticalAlignment="Center"
+                <Path Grid.Column="1" Classes="info-icon" HorizontalAlignment="Left"
+                      Data="{StaticResource IconInfo}"
+                      ToolTip.Tip="{Binding L[Lighting_DirectHint]}" />
+                <TextBlock Grid.Column="2" Classes="subtle" FontSize="11.5" VerticalAlignment="Center"
                            Text="{Binding DirectLedStatusText}" />
               </Grid>
 
-              <Grid ColumnDefinitions="1.15*,0.9*,1.1*" ColumnSpacing="14">
+              <Grid ColumnDefinitions="1.15*,1*,1*" ColumnSpacing="12">
                 <StackPanel Spacing="6">
                   <TextBlock Classes="subtle" FontSize="11" Text="{Binding L[Lighting_DirectMode]}" />
                   <ComboBox HorizontalAlignment="Stretch"
                             ItemsSource="{Binding DirectLedModes}"
                             SelectedItem="{Binding SelectedDirectLedMode}">
                     <ComboBox.ItemTemplate>
-                      <DataTemplate x:DataType="models:ChoiceOption`1">
-                        <TextBlock>
+                      <DataTemplate x:DataType="x:Object">
+                        <TextBlock VerticalAlignment="Center">
                           <TextBlock.Text>
                             <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
                               <Binding />
@@ -102,28 +103,30 @@
 
                 <StackPanel Grid.Column="1" Spacing="6">
                   <TextBlock Classes="subtle" FontSize="11" Text="{Binding L[Lighting_DirectPrimary]}" />
-                  <Grid ColumnDefinitions="22,*" ColumnSpacing="8">
+                  <Grid ColumnDefinitions="18,*" ColumnSpacing="8">
                     <Border Width="18" Height="18" CornerRadius="9" BorderThickness="1"
                             BorderBrush="{DynamicResource SwatchBorderBrush}"
                             VerticalAlignment="Center" Background="{Binding PreviewBrush}" />
-                    <TextBox Grid.Column="1" Watermark="#2563EB" FontSize="12" Text="{Binding HexColorInput}" />
+                    <TextBox Grid.Column="1" Watermark="#2563EB" Text="{Binding HexColorInput}" />
                   </Grid>
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding IsDirectAccentVisible}">
                   <TextBlock Classes="subtle" FontSize="11" Text="{Binding L[Lighting_DirectAccent]}" />
-                  <Grid ColumnDefinitions="22,104,*" ColumnSpacing="8">
+                  <Grid ColumnDefinitions="18,*" ColumnSpacing="8">
                     <Border Width="18" Height="18" CornerRadius="9" BorderThickness="1"
                             BorderBrush="{DynamicResource SwatchBorderBrush}"
                             VerticalAlignment="Center" Background="{Binding DirectAccentPreviewBrush}" />
-                    <TextBox Grid.Column="1" Watermark="#F59E0B" FontSize="12" Text="{Binding DirectAccentHexInput}" />
-                    <TextBlock Grid.Column="2" Classes="subtle" Foreground="{DynamicResource DangerTextBrush}"
-                               VerticalAlignment="Center" Text="{Binding DirectAccentHexError}" />
+                    <TextBox Grid.Column="1" Watermark="#F59E0B" Text="{Binding DirectAccentHexInput}" />
                   </Grid>
+                  <TextBlock Classes="subtle" FontSize="10.5"
+                             Foreground="{DynamicResource DangerTextBrush}"
+                             IsVisible="{Binding DirectAccentHexError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                             Text="{Binding DirectAccentHexError}" />
                 </StackPanel>
               </Grid>
 
-              <StackPanel Orientation="Horizontal" Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button Classes="primary"
                         Content="{Binding L[Lighting_DirectApply]}"
                         Command="{Binding ApplyDirectLedFrameCommand}" />
@@ -131,23 +134,20 @@
                         Content="{Binding L[Lighting_DirectExit]}"
                         Command="{Binding ExitDirectLedModeCommand}" />
               </StackPanel>
-
-              <TextBlock Classes="subtle" FontSize="11" TextWrapping="Wrap"
-                         Text="{Binding L[Lighting_DirectHint]}" />
             </StackPanel>
           </Border>
         </StackPanel>
 
         <!-- Right Control Card -->
-        <Border Grid.Column="1" Classes="card" Padding="22" VerticalAlignment="Top">
-          <StackPanel Spacing="18">
+        <Border Grid.Column="1" Classes="card" Padding="18" VerticalAlignment="Top">
+          <StackPanel Spacing="13">
             <!-- Selected Effect Title -->
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock FontSize="18" FontWeight="SemiBold">
+              <TextBlock FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center">
                 <TextBlock.Text>
                   <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
                     <Binding Path="SelectedLightingPreset" />
-                    <Binding Path="L.Language" />
+                    <Binding Path="Language" Source="{x:Static svc:AppLocalizer.Shared}" />
                   </MultiBinding>
                 </TextBlock.Text>
               </TextBlock>
@@ -158,14 +158,14 @@
             </Grid>
 
             <!-- Light Preview Strip -->
-            <Border Height="8" CornerRadius="4"
+            <Border Height="6" CornerRadius="3"
                     BorderThickness="1"
                     BorderBrush="{DynamicResource SwatchBorderBrush}"
                     IsVisible="{Binding SelectedPresetSupportsColor}"
                     Background="{Binding PreviewBrush}" />
 
             <!-- Color Section (Static / Reactive) -->
-            <StackPanel Spacing="12" IsVisible="{Binding SelectedPresetSupportsColor}">
+            <StackPanel Spacing="10" IsVisible="{Binding SelectedPresetSupportsColor}">
               <TextBlock Classes="label" Text="{Binding L[Lighting_Color]}" />
 
               <!-- Color Swatch Circles -->
@@ -178,10 +178,9 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="models:ColorSwatch">
                     <Button Click="OnSwatchClick"
-                            Width="26" Height="26" Padding="0" Margin="0,0,9,6"
-                            CornerRadius="13"
-                            BorderThickness="1"
-                            BorderBrush="{DynamicResource SwatchBorderBrush}"
+                            Classes="swatch-btn"
+                            Width="24" Height="24" Margin="0,0,8,4"
+                            CornerRadius="12"
                             ToolTip.Tip="{Binding Name}"
                             Background="{Binding Hex, Converter={x:Static conv:HexColorToBrushConverter.Instance}}" />
                   </DataTemplate>
@@ -189,10 +188,10 @@
               </ItemsControl>
 
               <!-- Favorite Colors -->
-              <StackPanel Spacing="6">
+              <StackPanel Spacing="4">
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Classes="subtle" VerticalAlignment="Center" Text="{Binding L[Lighting_Favorites]}" />
-                  <Button Grid.Column="1" Classes="ghost" Padding="8,3" FontSize="11"
+                  <Button Grid.Column="1" Classes="ghost compact"
                           Content="{Binding L[Lighting_AddFavorite]}"
                           Command="{Binding AddFavoriteColorCommand}" />
                 </Grid>
@@ -209,18 +208,17 @@
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:ColorSwatch">
-                      <StackPanel Orientation="Horizontal" Margin="0,0,8,6" Spacing="2">
+                      <StackPanel Orientation="Horizontal" Margin="0,0,8,4" Spacing="2">
                         <Button Click="OnSwatchClick"
-                                Width="22" Height="22" Padding="0"
-                                CornerRadius="11"
-                                BorderThickness="1"
-                                BorderBrush="{DynamicResource SwatchBorderBrush}"
+                                Classes="swatch-btn"
+                                Width="20" Height="20"
+                                CornerRadius="10"
                                 ToolTip.Tip="{Binding Hex}"
                                 Background="{Binding Hex, Converter={x:Static conv:HexColorToBrushConverter.Instance}}" />
                         <Button Click="OnRemoveFavoriteClick"
-                                Classes="ghost"
-                                Width="16" Height="16" Padding="0"
-                                FontSize="10"
+                                Classes="ghost icon-btn"
+                                Width="18" Height="18"
+                                FontSize="11"
                                 ToolTip.Tip="×"
                                 Content="×" />
                       </StackPanel>
@@ -230,7 +228,7 @@
               </StackPanel>
 
               <!-- RGB Sliders -->
-              <Grid ColumnDefinitions="18,*,34" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="10">
+              <Grid ColumnDefinitions="16,*,30" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="10">
                 <TextBlock VerticalAlignment="Center" Classes="subtle" Text="R" />
                 <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding LightR}" />
                 <TextBlock Grid.Column="2" Classes="subtle" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding LightR}" />
@@ -245,14 +243,14 @@
               </Grid>
 
               <Grid ColumnDefinitions="112,*" ColumnSpacing="10">
-                <TextBox Watermark="#2563EB" FontSize="12" Text="{Binding HexColorInput}" />
+                <TextBox Watermark="#2563EB" Text="{Binding HexColorInput}" />
                 <TextBlock Grid.Column="1" Classes="subtle" Foreground="{DynamicResource DangerTextBrush}"
                            VerticalAlignment="Center" Text="{Binding HexColorError}" />
               </Grid>
             </StackPanel>
 
             <!-- Brightness -->
-            <StackPanel Spacing="10" IsVisible="{Binding SelectedPresetSupportsBrightness}">
+            <StackPanel Spacing="8" IsVisible="{Binding SelectedPresetSupportsBrightness}">
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Classes="label" Text="{Binding L[Lighting_Brightness]}" />
                 <TextBlock Grid.Column="1" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}">
@@ -273,9 +271,9 @@
                       <Button Click="OnBrightnessQuickClick"
                               Loaded="OnBrightnessQuickLoaded"
                               Classes="seg-btn"
-                              Padding="0,5"
+                              Padding="0"
                               FontSize="11.5">
-                        <TextBlock>
+                        <TextBlock VerticalAlignment="Center">
                           <Run Text="{Binding}" />
                           <Run Text="%" />
                         </TextBlock>
@@ -286,29 +284,28 @@
               </Border>
             </StackPanel>
 
-            <!-- Opt-in Live Preview -->
-            <StackPanel Spacing="4" IsVisible="{Binding SelectedPresetSupportsColor}">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
-                           VerticalAlignment="Center" TextWrapping="Wrap"
+            <!-- Opt-in Live Preview (concise label + tooltip) -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding SelectedPresetSupportsColor}">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBlock FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center"
                            Text="{Binding L[Lighting_LivePreview]}" />
-                <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                              IsChecked="{Binding LiveColorPreview}" />
-              </Grid>
-              <TextBlock Classes="subtle" FontSize="10.5" TextWrapping="Wrap"
-                         IsVisible="{Binding LiveColorPreview}"
-                         Text="{Binding L[Lighting_LivePreviewHint]}" />
-            </StackPanel>
+                <Path Classes="info-icon"
+                      Data="{StaticResource IconInfo}"
+                      ToolTip.Tip="{Binding L[Lighting_LivePreviewHint]}" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding LiveColorPreview}" />
+            </Grid>
 
             <!-- Speed -->
-            <StackPanel Spacing="8" IsVisible="{Binding SelectedPresetSupportsSpeed}">
+            <StackPanel Spacing="6" IsVisible="{Binding SelectedPresetSupportsSpeed}">
               <TextBlock Classes="label" Text="{Binding L[Lighting_Speed]}" />
               <ComboBox HorizontalAlignment="Stretch"
                         ItemsSource="{Binding LightingSpeedLevels}"
                         SelectedItem="{Binding SelectedLightingSpeedLevel}">
                 <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="models:ChoiceOption`1">
-                    <TextBlock>
+                  <DataTemplate x:DataType="x:Object">
+                    <TextBlock VerticalAlignment="Center">
                       <TextBlock.Text>
                         <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
                           <Binding />
@@ -322,20 +319,19 @@
             </StackPanel>
 
             <!-- Double Color -->
-            <StackPanel Spacing="10" IsVisible="{Binding SelectedPresetSupportsDoubleColor}">
+            <StackPanel Spacing="8" IsVisible="{Binding SelectedPresetSupportsDoubleColor}">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                <TextBlock FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
                            VerticalAlignment="Center" Text="{Binding L[Lighting_DoubleColor]}" />
-                <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                              IsChecked="{Binding LightingDoubleColorEnabled}" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding LightingDoubleColorEnabled}" />
               </Grid>
               <StackPanel Spacing="6" IsVisible="{Binding LightingDoubleColorEnabled}">
                 <TextBlock Classes="label" Text="{Binding L[Lighting_SecondColor]}" />
-                <Grid ColumnDefinitions="24,108,*" ColumnSpacing="10">
-                  <Border Width="20" Height="20" CornerRadius="10" BorderThickness="1"
+                <Grid ColumnDefinitions="18,112,*" ColumnSpacing="8">
+                  <Border Width="18" Height="18" CornerRadius="9" BorderThickness="1"
                           BorderBrush="{DynamicResource SwatchBorderBrush}"
                           VerticalAlignment="Center" Background="{Binding Preview2Brush}" />
-                  <TextBox Grid.Column="1" Watermark="#FF00FF" FontSize="12" Text="{Binding HexColor2Input}" />
+                  <TextBox Grid.Column="1" Watermark="#FF00FF" Text="{Binding HexColor2Input}" />
                   <TextBlock Grid.Column="2" Classes="subtle" Foreground="{DynamicResource DangerTextBrush}"
                              VerticalAlignment="Center" Text="{Binding HexColor2Error}" />
                 </Grid>
@@ -344,21 +340,20 @@
 
             <!-- Random Colors -->
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding SelectedPresetSupportsRandom}">
-              <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+              <TextBlock FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
                          VerticalAlignment="Center" Text="{Binding L[Lighting_Random]}" />
-              <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                            IsChecked="{Binding LightingRandomEnabled}" />
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding LightingRandomEnabled}" />
             </Grid>
 
             <!-- Direction (Rainbow) -->
-            <StackPanel Spacing="8" IsVisible="{Binding SelectedPresetSupportsDirection}">
+            <StackPanel Spacing="6" IsVisible="{Binding SelectedPresetSupportsDirection}">
               <TextBlock Classes="label" Text="{Binding L[Lighting_Direction]}" />
               <ComboBox HorizontalAlignment="Stretch"
                         ItemsSource="{Binding LightingDirections}"
                         SelectedItem="{Binding SelectedLightingDirection}">
                 <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="models:ChoiceOption`1">
-                    <TextBlock>
+                  <DataTemplate x:DataType="x:Object">
+                    <TextBlock VerticalAlignment="Center">
                       <TextBlock.Text>
                         <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
                           <Binding />
@@ -372,14 +367,14 @@
             </StackPanel>
 
             <!-- Direction (Quicksand) -->
-            <StackPanel Spacing="8" IsVisible="{Binding SelectedPresetSupportsQuicksandDirection}">
+            <StackPanel Spacing="6" IsVisible="{Binding SelectedPresetSupportsQuicksandDirection}">
               <TextBlock Classes="label" Text="{Binding L[Lighting_Direction]}" />
               <ComboBox HorizontalAlignment="Stretch"
                         ItemsSource="{Binding QuicksandDirections}"
                         SelectedItem="{Binding SelectedQuicksandDirection}">
                 <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="models:ChoiceOption`1">
-                    <TextBlock>
+                  <DataTemplate x:DataType="x:Object">
+                    <TextBlock VerticalAlignment="Center">
                       <TextBlock.Text>
                         <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
                           <Binding />
@@ -393,14 +388,14 @@
             </StackPanel>
 
             <!-- Width -->
-            <StackPanel Spacing="8" IsVisible="{Binding SelectedPresetSupportsWidth}">
+            <StackPanel Spacing="6" IsVisible="{Binding SelectedPresetSupportsWidth}">
               <TextBlock Classes="label" Text="{Binding L[Lighting_Width]}" />
               <ComboBox HorizontalAlignment="Stretch"
                         ItemsSource="{Binding LightingWidths}"
                         SelectedItem="{Binding SelectedLightingWidth}">
                 <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="models:ChoiceOption`1">
-                    <TextBlock>
+                  <DataTemplate x:DataType="x:Object">
+                    <TextBlock VerticalAlignment="Center">
                       <TextBlock.Text>
                         <MultiBinding Converter="{x:Static conv:LocalizedOptionConverter.Instance}">
                           <Binding />
@@ -414,60 +409,59 @@
             </StackPanel>
 
             <!-- Background Color -->
-            <StackPanel Spacing="10" IsVisible="{Binding SelectedPresetSupportsBackground}">
+            <StackPanel Spacing="8" IsVisible="{Binding SelectedPresetSupportsBackground}">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                <TextBlock FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
                            VerticalAlignment="Center" Text="{Binding L[Lighting_Background]}" />
-                <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                              IsChecked="{Binding LightingBackgroundEnabled}" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding LightingBackgroundEnabled}" />
               </Grid>
-              <Grid ColumnDefinitions="24,108,*" ColumnSpacing="10" IsVisible="{Binding LightingBackgroundEnabled}">
-                <Border Width="20" Height="20" CornerRadius="10" BorderThickness="1"
+              <Grid ColumnDefinitions="18,112,*" ColumnSpacing="8" IsVisible="{Binding LightingBackgroundEnabled}">
+                <Border Width="18" Height="18" CornerRadius="9" BorderThickness="1"
                         BorderBrush="{DynamicResource SwatchBorderBrush}"
                         VerticalAlignment="Center" Background="{Binding BgPreviewBrush}" />
-                <TextBox Grid.Column="1" Watermark="#00FFFF" FontSize="12" Text="{Binding HexBgColorInput}" />
+                <TextBox Grid.Column="1" Watermark="#00FFFF" Text="{Binding HexBgColorInput}" />
                 <TextBlock Grid.Column="2" Classes="subtle" Foreground="{DynamicResource DangerTextBrush}"
                            VerticalAlignment="Center" Text="{Binding HexBgColorError}" />
               </Grid>
             </StackPanel>
 
             <!-- Gradient Stops Editor -->
-            <StackPanel Spacing="8" IsVisible="{Binding SelectedPresetSupportsGradientStops}">
-              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+            <StackPanel Spacing="6" IsVisible="{Binding SelectedPresetSupportsGradientStops}">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
                 <TextBlock Classes="label" VerticalAlignment="Center" Text="{Binding L[Lighting_Stops]}" />
-                <Button Grid.Column="1" Classes="ghost" Padding="8,3" FontSize="11"
+                <Button Grid.Column="1" Classes="ghost compact"
                         IsEnabled="{Binding CanAddRainbowStop}"
                         Content="{Binding L[Lighting_AddStop]}"
                         Command="{Binding AddRainbowStopCommand}" />
-                <Button Grid.Column="2" Classes="ghost" Padding="8,3" FontSize="11"
+                <Button Grid.Column="2" Classes="ghost compact"
                         Content="{Binding L[Lighting_StopsReset]}"
                         Command="{Binding ResetRainbowStopsCommand}" />
               </Grid>
               <ItemsControl ItemsSource="{Binding RainbowStops}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:GradientStopItemViewModel">
-                    <Grid ColumnDefinitions="18,62,*,24" ColumnSpacing="8" Margin="0,0,0,6">
-                      <Border Width="14" Height="14" CornerRadius="7" BorderThickness="1"
+                    <Grid ColumnDefinitions="18,64,*,26" ColumnSpacing="8" Margin="0,0,0,6">
+                      <Border Width="18" Height="18" CornerRadius="9" BorderThickness="1"
                               BorderBrush="{DynamicResource SwatchBorderBrush}"
                               VerticalAlignment="Center" Background="{Binding PreviewBrush}" />
                       <NumericUpDown Grid.Column="1" Minimum="0" Maximum="100" Increment="5"
-                                     ShowButtonSpinner="False" FormatString="0'%'" FontSize="11.5"
+                                     ShowButtonSpinner="False" FormatString="0'%'" FontSize="12"
                                      Value="{Binding PositionPercent}" />
-                      <TextBox Grid.Column="2" FontSize="11.5" Watermark="#RRGGBB"
+                      <TextBox Grid.Column="2" FontSize="12" Watermark="#RRGGBB"
                                Text="{Binding HexInput}" />
-                      <Button Grid.Column="3" Classes="ghost" Padding="0" Width="22" Height="22" FontSize="12"
+                      <Button Grid.Column="3" Classes="ghost icon-btn"
                               IsEnabled="{Binding CanRemove}"
+                              FontSize="12"
                               Content="×"
                               Click="OnRemoveRainbowStopClick" />
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <TextBlock Classes="subtle" FontSize="10.5" TextWrapping="Wrap"
-                         Text="{Binding L[Lighting_StopsHint]}" />
+              <TextBlock Classes="subtle" FontSize="11" Text="{Binding L[Lighting_StopsHint]}" />
             </StackPanel>
 
-            <StackPanel Spacing="8" Margin="0,2,0,0">
+            <StackPanel Spacing="6">
               <Button Classes="primary" HorizontalAlignment="Stretch"
                       Content="{Binding L[Common_Apply]}"
                       Command="{Binding ApplyLightingCommand}" />

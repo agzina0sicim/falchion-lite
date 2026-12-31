@@ -360,7 +360,7 @@ public sealed partial class MainViewModel
             LastUpdated: LastUpdatedText,
             StatusError: StatusError,
             AutostartSummary: AutostartEntrySummary,
-            LastUpdateCheck: LastUpdateCheckText,
+            LastUpdateCheck: HasLastUpdateCheck ? LastUpdateCheckText : "—",
             ConflictingProcesses: _lastConflictingProcesses,
             DetectedCollections: _lastScannedCollections,
             CrashLogSummary: CrashLogSummaryText,

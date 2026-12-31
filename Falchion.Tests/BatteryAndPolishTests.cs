@@ -88,6 +88,40 @@ public sealed class BatteryAndPolishTests : IDisposable
     }
 
     [Fact]
+    public void StartingInGermanInitializesLocalizedUpdateStatusAndSharedLocalizer()
+    {
+        var dir = Directory.CreateTempSubdirectory("FalchionDeStart-");
+        try
+        {
+            File.WriteAllText(Path.Combine(dir.FullName, "settings.json"), """{"language":"de"}""");
+            var vmDe = new MainViewModel(
+                new MockCommandTransport(),
+                new DryRunCommandTransport(),
+                createSettingsStore: () => new AppSettingsStore(dir.FullName));
+
+            Assert.Equal("de", vmDe.Language);
+            Assert.Equal("de", AppLocalizer.Shared.Language);
+            Assert.Equal("Noch nicht geprüft", vmDe.UpdateStatusText);
+            Assert.False(vmDe.HasLastUpdateCheck);
+
+            File.WriteAllText(Path.Combine(dir.FullName, "settings.json"), """{"language":"en"}""");
+            var vmEn = new MainViewModel(
+                new MockCommandTransport(),
+                new DryRunCommandTransport(),
+                createSettingsStore: () => new AppSettingsStore(dir.FullName));
+
+            Assert.Equal("en", vmEn.Language);
+            Assert.Equal("en", AppLocalizer.Shared.Language);
+            Assert.Equal("Not checked yet", vmEn.UpdateStatusText);
+            Assert.False(vmEn.HasLastUpdateCheck);
+        }
+        finally
+        {
+            dir.Delete(true);
+        }
+    }
+
+    [Fact]
     public void KeyPickerMapsPhysicalDeIsoKeysIncludingZYAndUmlauts()
     {
         var vm = new MainViewModel(new MockCommandTransport(), new DryRunCommandTransport());

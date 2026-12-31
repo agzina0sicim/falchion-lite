@@ -9,19 +9,25 @@
           <SolidColorBrush x:Key="BgBaseBrush" Color="#F4F5F7" />
           <SolidColorBrush x:Key="BgSurfaceBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="BgElevatedBrush" Color="#ECEFF3" />
-          <SolidColorBrush x:Key="BgHoverBrush" Color="#E5E9EF" />
+          <SolidColorBrush x:Key="BgHoverBrush" Color="#E4E8EF" />
           <SolidColorBrush x:Key="BgPressedBrush" Color="#DCE2EA" />
           <SolidColorBrush x:Key="BgStageBrush" Color="#E9ECF1" />
 
           <SolidColorBrush x:Key="DividerBrush" Color="#E1E5EC" />
           <SolidColorBrush x:Key="BorderDefaultBrush" Color="#E1E5EC" />
-          <SolidColorBrush x:Key="BorderStrongBrush" Color="#CBD2DC" />
+          <SolidColorBrush x:Key="ControlBorderBrush" Color="#D2D8E2" />
+          <SolidColorBrush x:Key="BorderStrongBrush" Color="#BCC5D3" />
           <SolidColorBrush x:Key="StageBorderDefaultBrush" Color="#CBD2DC" />
+
+          <!-- Pill & Segmented Elevation -->
+          <SolidColorBrush x:Key="PillTrackBrush" Color="#E8ECF2" />
+          <SolidColorBrush x:Key="PillActiveBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="PillActiveBorderBrush" Color="#D2D8E2" />
 
           <!-- Typography -->
           <SolidColorBrush x:Key="TextPrimaryBrush" Color="#14171C" />
-          <SolidColorBrush x:Key="TextSecondaryBrush" Color="#525B69" />
-          <SolidColorBrush x:Key="TextMutedBrush" Color="#747E8E" />
+          <SolidColorBrush x:Key="TextSecondaryBrush" Color="#4E5766" />
+          <SolidColorBrush x:Key="TextMutedBrush" Color="#6B7586" />
           <SolidColorBrush x:Key="TextSubtleBrush" Color="#646E7E" />
           <SolidColorBrush x:Key="TextAccentBrush" Color="#1D4ED8" />
 
@@ -35,7 +41,7 @@
 
           <!-- Semantic Status -->
           <SolidColorBrush x:Key="SuccessBrush" Color="#16A34A" />
-          <SolidColorBrush x:Key="SuccessSoftBrush" Color="#1F16A34A" />
+          <SolidColorBrush x:Key="SuccessSoftBrush" Color="#1A16A34A" />
           <SolidColorBrush x:Key="SuccessBorderBrush" Color="#BBF7D0" />
 
           <SolidColorBrush x:Key="WarningBrush" Color="#D97706" />
@@ -113,19 +119,25 @@
           <SolidColorBrush x:Key="BgBaseBrush" Color="#0F1218" />
           <SolidColorBrush x:Key="BgSurfaceBrush" Color="#171B24" />
           <SolidColorBrush x:Key="BgElevatedBrush" Color="#1F2532" />
-          <SolidColorBrush x:Key="BgHoverBrush" Color="#262E3E" />
-          <SolidColorBrush x:Key="BgPressedBrush" Color="#2D3648" />
+          <SolidColorBrush x:Key="BgHoverBrush" Color="#273041" />
+          <SolidColorBrush x:Key="BgPressedBrush" Color="#2F394D" />
           <SolidColorBrush x:Key="BgStageBrush" Color="#0B0E13" />
 
-          <SolidColorBrush x:Key="DividerBrush" Color="#252C3B" />
+          <SolidColorBrush x:Key="DividerBrush" Color="#232A38" />
           <SolidColorBrush x:Key="BorderDefaultBrush" Color="#252C3B" />
-          <SolidColorBrush x:Key="BorderStrongBrush" Color="#343E52" />
+          <SolidColorBrush x:Key="ControlBorderBrush" Color="#323C50" />
+          <SolidColorBrush x:Key="BorderStrongBrush" Color="#414D66" />
           <SolidColorBrush x:Key="StageBorderDefaultBrush" Color="#252C3B" />
+
+          <!-- Pill & Segmented Elevation (Track recessed darker, active pill raised lighter) -->
+          <SolidColorBrush x:Key="PillTrackBrush" Color="#0B0E13" />
+          <SolidColorBrush x:Key="PillActiveBrush" Color="#232B3B" />
+          <SolidColorBrush x:Key="PillActiveBorderBrush" Color="#3B465C" />
 
           <!-- Typography -->
           <SolidColorBrush x:Key="TextPrimaryBrush" Color="#EDF1F7" />
-          <SolidColorBrush x:Key="TextSecondaryBrush" Color="#9FAABB" />
-          <SolidColorBrush x:Key="TextMutedBrush" Color="#737F92" />
+          <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A3AFC0" />
+          <SolidColorBrush x:Key="TextMutedBrush" Color="#778498" />
           <SolidColorBrush x:Key="TextSubtleBrush" Color="#8490A3" />
           <SolidColorBrush x:Key="TextAccentBrush" Color="#60A5FA" />
 
@@ -133,7 +145,7 @@
           <SolidColorBrush x:Key="AccentBrush" Color="#3B82F6" />
           <SolidColorBrush x:Key="AccentHoverBrush" Color="#60A5FA" />
           <SolidColorBrush x:Key="AccentPressedBrush" Color="#2563EB" />
-          <SolidColorBrush x:Key="AccentSoftBrush" Color="#293B82F6" />
+          <SolidColorBrush x:Key="AccentSoftBrush" Color="#243B82F6" />
           <SolidColorBrush x:Key="AccentBorderBrush" Color="#6660A5FA" />
           <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
 
@@ -158,7 +170,7 @@
           <SolidColorBrush x:Key="StripTrackBrush" Color="#1F2735" />
           <SolidColorBrush x:Key="ChartGridBrush" Color="#252D3D" />
           <SolidColorBrush x:Key="ChartFillBrush" Color="#2B3B82F6" />
-          <SolidColorBrush x:Key="ChartLabelBrush" Color="#737F92" />
+          <SolidColorBrush x:Key="ChartLabelBrush" Color="#778498" />
 
           <!-- DE-ISO Keyboard Keycaps -->
           <SolidColorBrush x:Key="KeyBgBrush" Color="#1B212D" />
@@ -212,10 +224,11 @@
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
 
-      <!-- Typography & Metrics -->
+      <!-- Fixed Radius Scale: Cards 14 · Tiles 10 · Controls 8 · Inner 6 · Pills 999 -->
       <CornerRadius x:Key="RadiusSm">6</CornerRadius>
-      <CornerRadius x:Key="RadiusMd">10</CornerRadius>
-      <CornerRadius x:Key="RadiusLg">16</CornerRadius>
+      <CornerRadius x:Key="RadiusMd">8</CornerRadius>
+      <CornerRadius x:Key="RadiusTile">10</CornerRadius>
+      <CornerRadius x:Key="RadiusLg">14</CornerRadius>
       <CornerRadius x:Key="RadiusPill">999</CornerRadius>
       <FontFamily x:Key="UiFontFamily">Segoe UI Variable, Segoe UI, sans-serif</FontFamily>
       <FontFamily x:Key="MonoFontFamily">Cascadia Code, Consolas, Courier New, monospace</FontFamily>
@@ -246,12 +259,6 @@
   </Style>
 
   <Style Selector="TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-  </Style>
-
-  <Style Selector="TextBlock.page-title">
-    <Setter Property="FontSize" Value="21" />
-    <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
@@ -287,14 +294,6 @@
     <Setter Property="Background" Value="{DynamicResource BgSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="16" />
-    <Setter Property="Padding" Value="22" />
-  </Style>
-
-  <Style Selector="Border.surface">
-    <Setter Property="Background" Value="{DynamicResource BgSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource RadiusLg}" />
     <Setter Property="Padding" Value="20" />
   </Style>
@@ -303,7 +302,7 @@
     <Setter Property="Background" Value="{DynamicResource BgElevatedBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}" />
     <Setter Property="Padding" Value="9,3" />
   </Style>
 
@@ -317,20 +316,39 @@
     <Setter Property="Background" Value="{DynamicResource DividerBrush}" />
   </Style>
 
-  <!-- Vector Icon Helper -->
+  <!-- Vector Icon Helpers -->
   <Style Selector="Path.icon">
     <Setter Property="Stretch" Value="Uniform" />
     <Setter Property="Stroke" Value="{DynamicResource TextMutedBrush}" />
-    <Setter Property="StrokeThickness" Value="1.65" />
+    <Setter Property="StrokeThickness" Value="1.7" />
     <Setter Property="StrokeLineCap" Value="Round" />
     <Setter Property="StrokeJoin" Value="Round" />
     <Setter Property="Fill" Value="Transparent" />
   </Style>
 
-  <!-- Buttons -->
+  <Style Selector="Path.info-icon">
+    <Setter Property="Stretch" Value="Uniform" />
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="Stroke" Value="{DynamicResource TextSubtleBrush}" />
+    <Setter Property="StrokeThickness" Value="1.6" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="Fill" Value="Transparent" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Opacity" Value="0.78" />
+    <Setter Property="Cursor" Value="Help" />
+  </Style>
+  <Style Selector="Path.info-icon:pointerover">
+    <Setter Property="Stroke" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+
+  <!-- Buttons (unified 34px control height, fixed 1px border to avoid layout shift) -->
   <Style Selector="Button">
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="14,8" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Padding" Value="14,0" />
     <Setter Property="FontSize" Value="12.5" />
     <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="Cursor" Value="Hand" />
@@ -357,6 +375,7 @@
   </Style>
   <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
   </Style>
   <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
@@ -368,7 +387,7 @@
   <Style Selector="Button.secondary">
     <Setter Property="Background" Value="{DynamicResource BgElevatedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
   </Style>
   <Style Selector="Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource BgHoverBrush}" />
@@ -377,6 +396,7 @@
   </Style>
   <Style Selector="Button.secondary:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource BgPressedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="Button.secondary:disabled /template/ ContentPresenter#PART_ContentPresenter">
@@ -389,30 +409,51 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
   </Style>
   <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource BgElevatedBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="Button.ghost:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource BgHoverBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="Button.ghost:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Opacity" Value="0.4" />
   </Style>
 
+  <Style Selector="Button.compact">
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="Height" Value="26" />
+    <Setter Property="Padding" Value="9,0" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}" />
+    <Setter Property="FontSize" Value="11.5" />
+  </Style>
+
+  <Style Selector="Button.swatch-btn">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SwatchBorderBrush}" />
+  </Style>
+
   <Style Selector="Button.icon-btn">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
     <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="7" />
-    <Setter Property="Width" Value="32" />
-    <Setter Property="Height" Value="32" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Width" Value="26" />
+    <Setter Property="Height" Value="26" />
   </Style>
   <Style Selector="Button.icon-btn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource BgElevatedBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
   <Style Selector="Button.icon-btn:pointerover Path.icon">
     <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
@@ -421,16 +462,17 @@
   <Style Selector="Button.icon-round-btn">
     <Setter Property="Background" Value="{DynamicResource BgSurfaceBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="17" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}" />
+    <Setter Property="MinHeight" Value="0" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="Width" Value="34" />
     <Setter Property="Height" Value="34" />
   </Style>
   <Style Selector="Button.icon-round-btn Path.icon">
     <Setter Property="Stroke" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="StrokeThickness" Value="1.8" />
+    <Setter Property="StrokeThickness" Value="1.7" />
   </Style>
   <Style Selector="Button.icon-round-btn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource BgHoverBrush}" />
@@ -443,10 +485,11 @@
     <Setter Property="Opacity" Value="0.45" />
   </Style>
 
+  <!-- Restrained danger button: neutral hairline at rest, clear danger tone on hover/pressed -->
   <Style Selector="Button.danger">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
   </Style>
   <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
@@ -455,26 +498,44 @@
   </Style>
   <Style Selector="Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
   </Style>
   <Style Selector="Button.danger:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextSubtleBrush}" />
   </Style>
 
-  <!-- Centered Top-Bar Pill Navigation -->
+  <!-- Top-Bar Pill Navigation (proper elevation in both Light and Dark) -->
+  <Style Selector="Border.nav-track">
+    <Setter Property="Background" Value="{DynamicResource PillTrackBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}" />
+    <Setter Property="Padding" Value="3" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
   <Style Selector="Button.nav-pill">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="999" />
-    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Height" Value="30" />
+    <Setter Property="Padding" Value="13,0" />
     <Setter Property="FontSize" Value="12.5" />
     <Setter Property="FontWeight" Value="Medium" />
   </Style>
   <Style Selector="Button.nav-pill TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+  </Style>
+  <Style Selector="Button.nav-pill Path.icon">
+    <Setter Property="Width" Value="15" />
+    <Setter Property="Height" Value="15" />
+    <Setter Property="StrokeThickness" Value="1.7" />
   </Style>
   <Style Selector="Button.nav-pill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource BgHoverBrush}" />
@@ -487,9 +548,9 @@
     <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="Button.nav-pill.active /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource BgSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
-    <Setter Property="BoxShadow" Value="0 1 3 0 #14000000" />
+    <Setter Property="Background" Value="{DynamicResource PillActiveBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PillActiveBorderBrush}" />
+    <Setter Property="BoxShadow" Value="0 1 2 0 #18000000" />
   </Style>
   <Style Selector="Button.nav-pill.active TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource TextAccentBrush}" />
@@ -499,13 +560,14 @@
     <Setter Property="Stroke" Value="{DynamicResource TextAccentBrush}" />
   </Style>
 
-  <!-- Segmented Control -->
+  <!-- Segmented Control (proper elevation in both Light and Dark) -->
   <Style Selector="Border.segmented">
-    <Setter Property="Background" Value="{DynamicResource BgElevatedBrush}" />
+    <Setter Property="Background" Value="{DynamicResource PillTrackBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
     <Setter Property="Padding" Value="3" />
+    <Setter Property="MinHeight" Value="34" />
   </Style>
 
   <Style Selector="Button.seg-btn">
@@ -513,8 +575,10 @@
     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="7" />
-    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}" />
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="Height" Value="26" />
+    <Setter Property="Padding" Value="10,0" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -522,11 +586,12 @@
   </Style>
   <Style Selector="Button.seg-btn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource BgHoverBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="Button.seg-btn.active /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource BgSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
+    <Setter Property="Background" Value="{DynamicResource PillActiveBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PillActiveBorderBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextAccentBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
@@ -534,19 +599,23 @@
     <Setter Property="Opacity" Value="0.45" />
   </Style>
   <Style Selector="Button.seg-btn.active:disabled /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource BgSurfaceBrush}" />
+    <Setter Property="Background" Value="{DynamicResource PillActiveBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     <Setter Property="Opacity" Value="0.7" />
   </Style>
 
-  <!-- Inputs -->
+  <!-- Inputs (unified 34px height and 8px radius) -->
   <Style Selector="TextBox">
     <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="10,7" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="FontSize" Value="12.5" />
   </Style>
   <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
@@ -561,10 +630,13 @@
   <Style Selector="ComboBox">
     <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="10,7" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="FontSize" Value="12.5" />
   </Style>
   <Style Selector="ComboBox:pointerover /template/ Border#Background">
@@ -578,9 +650,13 @@
   <Style Selector="NumericUpDown">
     <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FontSize" Value="12.5" />
   </Style>
 
   <!-- ProgressBar -->
@@ -616,12 +692,19 @@
     <Setter Property="Padding" Value="0,8,0,0" />
   </Style>
 
+  <!-- Slim ToggleSwitch (no redundant On/Off text) -->
   <Style Selector="ToggleSwitch">
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="OnContent" Value="" />
+    <Setter Property="OffContent" Value="" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
   <Style Selector="CheckBox">
     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="FontSize" Value="12" />
   </Style>
 </Styles>

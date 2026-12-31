@@ -49,7 +49,10 @@ public sealed partial class MainViewModel
     private string? _skippedUpdateVersion;
 
     [ObservableProperty]
-    private string _lastUpdateCheckText = "—";
+    [NotifyPropertyChangedFor(nameof(HasLastUpdateCheck))]
+    private string _lastUpdateCheckText = string.Empty;
+
+    public bool HasLastUpdateCheck => !string.IsNullOrEmpty(LastUpdateCheckText);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanCheckForUpdates))]
@@ -69,7 +72,7 @@ public sealed partial class MainViewModel
     private double _updateDownloadProgress;
 
     [ObservableProperty]
-    private string _updateStatusText = "Not checked yet";
+    private string _updateStatusText = string.Empty;
 
     [ObservableProperty]
     private bool _isUpdateStatusError;

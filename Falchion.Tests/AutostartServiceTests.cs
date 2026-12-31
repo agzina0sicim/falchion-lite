@@ -223,7 +223,8 @@ public sealed class AutostartServiceTests
         vm.RefreshAutostartStatus();
         Assert.True(vm.StartWithWindows);
         Assert.True(vm.CanRepairAutostart);
-        Assert.Contains(OldExe, vm.AutostartHintText);
+        Assert.Equal("Outdated autostart path", vm.AutostartHintText);
+        Assert.Equal(OldExe, vm.AutostartHintToolTip);
 
         vm.RepairAutostartCommand.Execute(null);
         Assert.True(vm.StartWithWindows);

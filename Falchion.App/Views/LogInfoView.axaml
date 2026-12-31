@@ -4,16 +4,13 @@
              x:Class="Falchion.App.Views.LogInfoView"
              x:DataType="vm:MainViewModel">
   <ScrollViewer>
-    <StackPanel Spacing="20" Margin="0,0,10,16">
-      <!-- Header -->
-      <TextBlock Classes="page-title" Text="{Binding L[Info_Title]}" />
-
-      <!-- Top Row: Device/Version Card + Preferences Card -->
-      <Grid ColumnDefinitions="1*,1.15*" ColumnSpacing="20">
+    <StackPanel Spacing="16" Margin="0,0,0,8">
+      <!-- Top Row: Equal-Height Device/Version Card + Preferences Card -->
+      <Grid ColumnDefinitions="1*,1.15*" ColumnSpacing="16">
         <!-- Device & Version Card -->
-        <Border Classes="card" Padding="22,20">
-          <StackPanel Spacing="8">
-            <TextBlock Classes="section-title" Margin="0,0,0,4" Text="{Binding L[Power_Device]}" />
+        <Border Classes="card" Padding="20,18" VerticalAlignment="Stretch">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="section-title" Margin="0,0,0,6" Text="{Binding L[Power_Device]}" />
 
             <Grid ColumnDefinitions="130,*" Margin="0,8">
               <TextBlock Classes="muted" Text="{Binding L[Info_Model]}" />
@@ -46,102 +43,103 @@
           </StackPanel>
         </Border>
 
-        <!-- Preferences Card (Appearance directly above Language) -->
-        <Border Grid.Column="1" Classes="card" Padding="22,20">
-          <StackPanel Spacing="14">
-            <TextBlock Classes="section-title" Text="{Binding L[Info_Preferences]}" />
+        <!-- Preferences Card -->
+        <Border Grid.Column="1" Classes="card" Padding="20,18" VerticalAlignment="Stretch">
+          <Grid RowDefinitions="*,Auto" RowSpacing="14">
+            <StackPanel Spacing="12">
+              <TextBlock Classes="section-title" Text="{Binding L[Info_Preferences]}" />
 
-            <!-- Appearance Segmented Control: Light / Dark / System -->
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-              <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
-                         VerticalAlignment="Center"
-                         Text="{Binding L[Info_Appearance]}" />
-              <Border Grid.Column="1" Classes="segmented" Width="228">
-                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="2">
-                  <Button Classes="seg-btn"
-                          Classes.active="{Binding IsThemeLight}"
-                          Padding="6,6"
-                          Content="{Binding L[Theme_Light]}"
-                          Command="{Binding SetThemeModeCommand}"
-                          CommandParameter="light" />
-                  <Button Grid.Column="1" Classes="seg-btn"
-                          Classes.active="{Binding IsThemeDark}"
-                          Padding="6,6"
-                          Content="{Binding L[Theme_Dark]}"
-                          Command="{Binding SetThemeModeCommand}"
-                          CommandParameter="dark" />
-                  <Button Grid.Column="2" Classes="seg-btn"
-                          Classes.active="{Binding IsThemeSystem}"
-                          Padding="6,6"
-                          Content="{Binding L[Theme_System]}"
-                          Command="{Binding SetThemeModeCommand}"
-                          CommandParameter="system" />
-                </Grid>
-              </Border>
-            </Grid>
+              <!-- Appearance Segmented Control: Light / Dark / System -->
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center"
+                           Text="{Binding L[Info_Appearance]}" />
+                <Border Grid.Column="1" Classes="segmented" Width="228">
+                  <Grid ColumnDefinitions="*,*,*" ColumnSpacing="2">
+                    <Button Classes="seg-btn"
+                            Classes.active="{Binding IsThemeLight}"
+                            Padding="6,0"
+                            Content="{Binding L[Theme_Light]}"
+                            Command="{Binding SetThemeModeCommand}"
+                            CommandParameter="light" />
+                    <Button Grid.Column="1" Classes="seg-btn"
+                            Classes.active="{Binding IsThemeDark}"
+                            Padding="6,0"
+                            Content="{Binding L[Theme_Dark]}"
+                            Command="{Binding SetThemeModeCommand}"
+                            CommandParameter="dark" />
+                    <Button Grid.Column="2" Classes="seg-btn"
+                            Classes.active="{Binding IsThemeSystem}"
+                            Padding="6,0"
+                            Content="{Binding L[Theme_System]}"
+                            Command="{Binding SetThemeModeCommand}"
+                            CommandParameter="system" />
+                  </Grid>
+                </Border>
+              </Grid>
 
-            <!-- Language Segmented Control: EN / DE -->
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-              <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
-                         VerticalAlignment="Center"
-                         Text="{Binding L[Info_Language]}" />
-              <Border Grid.Column="1" Classes="segmented" Width="136">
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
-                  <Button Classes="seg-btn"
-                          Classes.active="{Binding IsEnglish}"
-                          Content="EN"
-                          Command="{Binding SetLanguageCommand}"
-                          CommandParameter="en" />
-                  <Button Grid.Column="1" Classes="seg-btn"
-                          Classes.active="{Binding IsGerman}"
-                          Content="DE"
-                          Command="{Binding SetLanguageCommand}"
-                          CommandParameter="de" />
-                </Grid>
-              </Border>
-            </Grid>
+              <!-- Language Segmented Control: EN / DE -->
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center"
+                           Text="{Binding L[Info_Language]}" />
+                <Border Grid.Column="1" Classes="segmented" Width="136">
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
+                    <Button Classes="seg-btn"
+                            Classes.active="{Binding IsEnglish}"
+                            Content="EN"
+                            Command="{Binding SetLanguageCommand}"
+                            CommandParameter="en" />
+                    <Button Grid.Column="1" Classes="seg-btn"
+                            Classes.active="{Binding IsGerman}"
+                            Content="DE"
+                            Command="{Binding SetLanguageCommand}"
+                            CommandParameter="de" />
+                  </Grid>
+                </Border>
+              </Grid>
 
-            <Border Classes="divider" />
+              <Border Classes="divider" />
 
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-              <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
-                         VerticalAlignment="Center" TextWrapping="Wrap"
-                         Text="{Binding L[Info_RememberWindow]}" />
-              <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                            IsChecked="{Binding RememberWindowState}" />
-            </Grid>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center"
+                           Text="{Binding L[Info_RememberWindow]}" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding RememberWindowState}" />
+              </Grid>
 
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-              <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
-                         VerticalAlignment="Center" TextWrapping="Wrap"
-                         Text="{Binding L[Info_CrashLog]}" />
-              <ToggleSwitch Grid.Column="1" OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                            IsChecked="{Binding CrashLogEnabled}" />
-            </Grid>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center"
+                           Text="{Binding L[Info_CrashLog]}" />
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding CrashLogEnabled}" />
+              </Grid>
+            </StackPanel>
 
-            <WrapPanel>
-              <Button Classes="secondary" Margin="0,0,8,6"
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+              <Button Classes="secondary" Padding="12,0"
                       Content="{Binding L[Info_OpenDataFolder]}"
                       Command="{Binding OpenDataFolderCommand}" />
-              <Button Classes="secondary" Margin="0,0,8,6"
+              <Button Classes="secondary" Padding="12,0"
                       Content="{Binding L[Info_BackupExport]}"
                       Click="OnExportBackupClick" />
-              <Button Classes="secondary" Margin="0,0,0,6"
+              <Button Classes="secondary" Padding="12,0"
                       Content="{Binding L[Info_BackupImport]}"
                       Click="OnImportBackupClick" />
-            </WrapPanel>
-          </StackPanel>
+            </StackPanel>
+          </Grid>
         </Border>
       </Grid>
 
       <!-- GitHub Releases Auto-Updater Card -->
-      <Border Classes="card" Padding="22,20">
+      <Border Classes="card" Padding="20,18">
         <StackPanel Spacing="12">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Classes="section-title" VerticalAlignment="Center" Text="{Binding L[Info_Updates]}" />
             <TextBlock Grid.Column="1" Classes="mono" FontSize="11.5"
                        Foreground="{DynamicResource TextSubtleBrush}"
                        VerticalAlignment="Center"
+                       IsVisible="{Binding HasLastUpdateCheck}"
                        Text="{Binding LastUpdateCheckText}" />
           </Grid>
 
@@ -156,7 +154,7 @@
                   Background="{DynamicResource InputBgBrush}"
                   BorderBrush="{DynamicResource BorderDefaultBrush}"
                   BorderThickness="1"
-                  CornerRadius="10"
+                  CornerRadius="{StaticResource RadiusTile}"
                   Padding="14,10"
                   MaxWidth="720"
                   HorizontalAlignment="Left">
@@ -176,56 +174,55 @@
                        MaxWidth="420" HorizontalAlignment="Left" />
 
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-            <WrapPanel VerticalAlignment="Center">
-              <Button Classes="secondary" Margin="0,0,8,0"
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button Classes="secondary"
                       Content="{Binding L[Info_CheckUpdates]}"
                       Command="{Binding CheckForUpdatesCommand}" />
-              <Button Classes="primary" Margin="0,0,8,0"
+              <Button Classes="primary"
                       IsVisible="{Binding IsUpdateAvailable}"
                       Content="{Binding L[Info_InstallUpdate]}"
                       Command="{Binding InstallUpdateCommand}" />
-              <Button Classes="secondary" Margin="0,0,8,0"
+              <Button Classes="secondary"
                       IsVisible="{Binding IsDownloadingUpdate}"
                       Content="{Binding L[Common_Cancel]}"
                       Command="{Binding CancelUpdateDownloadCommand}" />
-              <Button Classes="ghost" Margin="0,0,8,0"
+              <Button Classes="ghost"
                       IsVisible="{Binding IsUpdateAvailable}"
                       Content="{Binding L[Info_SkipVersion]}"
                       Command="{Binding SkipAvailableUpdateCommand}" />
               <Button Classes="ghost"
                       Content="{Binding L[Info_OpenRelease]}"
                       Command="{Binding OpenUpdateReleasePageCommand}" />
-            </WrapPanel>
+            </StackPanel>
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
               <TextBlock FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
                          VerticalAlignment="Center"
                          Text="{Binding L[Info_AutoCheckUpdates]}" />
-              <ToggleSwitch OnContent="{Binding L[Common_On]}" OffContent="{Binding L[Common_Off]}"
-                            IsChecked="{Binding AutoCheckUpdates}" />
+              <ToggleSwitch IsChecked="{Binding AutoCheckUpdates}" />
             </StackPanel>
           </Grid>
         </StackPanel>
       </Border>
 
       <!-- Collapsed Protocol & Diagnostics Card -->
-      <Border Classes="card" Padding="22,12">
+      <Border Classes="card" Padding="20,12">
         <Expander IsExpanded="False">
           <Expander.Header>
             <TextBlock FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"
                        Text="{Binding L[Info_Diagnostics]}" />
           </Expander.Header>
 
-          <StackPanel Spacing="18" Margin="0,6,0,8">
+          <StackPanel Spacing="16" Margin="0,6,0,6">
             <!-- Diagnostics Toolbar -->
-            <StackPanel Orientation="Horizontal" Spacing="10">
-              <Button Classes="secondary" Padding="12,6" FontSize="12"
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="secondary"
                       Content="{Binding L[Info_CopyDiagnostics]}"
                       Click="OnCopyDiagnosticsClick" />
-              <Button Classes="secondary" Padding="12,6" FontSize="12"
+              <Button Classes="secondary"
                       Content="{Binding L[Info_ExportReport]}"
                       Click="OnExportReportClick" />
-              <Button Classes="secondary" Padding="12,6" FontSize="12"
+              <Button Classes="secondary"
                       Content="{Binding L[Common_Scan]}"
                       Command="{Binding ScanDevicesCommand}" />
             </StackPanel>
@@ -234,7 +231,7 @@
             <Border Background="{DynamicResource InputBgBrush}"
                     BorderBrush="{DynamicResource BorderDefaultBrush}"
                     BorderThickness="1"
-                    CornerRadius="12"
+                    CornerRadius="{StaticResource RadiusTile}"
                     Padding="16,14">
               <StackPanel Spacing="10">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
@@ -246,11 +243,11 @@
                              Text="{Binding SelfTestStatusText}" />
                 </Grid>
 
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                  <Button Classes="secondary" Padding="12,6" FontSize="12"
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Classes="secondary"
                           Content="{Binding L[Diag_SelfTestStageA]}"
                           Command="{Binding RunStageASelfTestCommand}" />
-                  <Button Classes="secondary" Padding="12,6" FontSize="12"
+                  <Button Classes="secondary"
                           Content="{Binding L[Diag_SelfTestStageB]}"
                           Command="{Binding RequestStageBSelfTestCommand}" />
                 </StackPanel>
@@ -260,16 +257,16 @@
                         Background="{DynamicResource WarningSoftBrush}"
                         BorderBrush="{DynamicResource WarningBorderBrush}"
                         BorderThickness="1"
-                        CornerRadius="8"
+                        CornerRadius="{StaticResource RadiusMd}"
                         Padding="12,8">
                   <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                    <TextBlock FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center"
+                    <TextBlock FontSize="12" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextPrimaryBrush}"
                                Text="{Binding L[Diag_SelfTestStageBConfirm]}" />
-                    <Button Grid.Column="1" Classes="primary" Padding="10,4" FontSize="11.5"
+                    <Button Grid.Column="1" Classes="primary compact"
                             Content="{Binding L[Common_Confirm]}"
                             Command="{Binding ConfirmStageBSelfTestCommand}" />
-                    <Button Grid.Column="2" Classes="ghost" Padding="8,4" FontSize="11.5"
+                    <Button Grid.Column="2" Classes="ghost compact"
                             Content="{Binding L[Common_Cancel]}"
                             Command="{Binding CancelStageBSelfTestCommand}" />
                   </Grid>
@@ -303,7 +300,7 @@
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <TextBlock Classes="subtle" FontSize="10.5" TextWrapping="Wrap"
+                <TextBlock Classes="subtle" FontSize="11"
                            Text="{Binding L[Diag_SelfTestRefHint]}" />
               </StackPanel>
             </Border>
@@ -362,15 +359,15 @@
                          Text="{Binding ConflictingProcessesText}" />
 
               <TextBlock Grid.Row="11" Classes="subtle" Text="{Binding L[Info_CrashLogStatus]}" />
-              <StackPanel Grid.Row="11" Grid.Column="1" Orientation="Horizontal" Spacing="10">
+              <StackPanel Grid.Row="11" Grid.Column="1" Orientation="Horizontal" Spacing="8">
                 <TextBlock Classes="mono" FontSize="11.5" VerticalAlignment="Center"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="{Binding CrashLogSummaryText}" />
-                <Button Classes="ghost" Padding="8,2" FontSize="11"
+                <Button Classes="ghost compact"
                         IsVisible="{Binding HasCrashLogEntries}"
                         Content="{Binding L[Info_CrashLogOpen]}"
                         Command="{Binding OpenCrashLogCommand}" />
-                <Button Classes="ghost" Padding="8,2" FontSize="11"
+                <Button Classes="ghost compact"
                         IsVisible="{Binding HasCrashLogEntries}"
                         Content="{Binding L[Info_CrashLogClear]}"
                         Command="{Binding ClearCrashLogCommand}" />
@@ -406,7 +403,7 @@
 
             <!-- Command Log -->
             <StackPanel Spacing="10">
-              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
                 <TextBlock Classes="label" VerticalAlignment="Center">
                   <Run Text="{Binding L[Info_CommandLog]}" />
                   <Run Text=" (" />
@@ -416,7 +413,7 @@
                 <CheckBox Grid.Column="1" FontSize="11.5"
                           Content="{Binding L[Info_ErrorsOnly]}"
                           IsChecked="{Binding ErrorsOnlyLogFilter}" />
-                <Button Grid.Column="2" Classes="ghost" Padding="10,4" FontSize="12"
+                <Button Grid.Column="2" Classes="ghost compact"
                         Content="{Binding L[Common_Clear]}"
                         Command="{Binding ClearLogCommand}" />
               </Grid>
@@ -506,6 +503,7 @@
     <Style Selector="Button.hex-btn">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
       <Setter Property="Padding" Value="4,2" />
       <Setter Property="Margin" Value="0,2,0,0" />
       <Setter Property="CornerRadius" Value="5" />

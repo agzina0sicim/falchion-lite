@@ -9,34 +9,21 @@
         MinWidth="1020" MinHeight="660"
         WindowStartupLocation="CenterScreen">
   <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Background="{DynamicResource BgBaseBrush}">
-    <!-- Single-line Nordic Daylight Top Header Bar -->
+    <!-- Minimal Single-Line Top Bar (native title bar owns brand name & icon) -->
     <Border Background="{DynamicResource BgBaseBrush}"
             BorderBrush="{DynamicResource DividerBrush}"
             BorderThickness="0,0,0,1"
             Padding="24,0"
-            Height="60">
-      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-        <!-- Left: Brand -->
-        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-          <Image x:Name="BrandIcon" Width="26" Height="26" />
-          <TextBlock FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Text="Falchion Lite" />
-        </StackPanel>
-
-        <!-- Center: Pill Navigation -->
-        <Border Grid.Column="1"
-                Background="{DynamicResource BgElevatedBrush}"
-                BorderBrush="{DynamicResource BorderDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="999"
-                Padding="4"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center">
+            Height="56">
+      <Grid MaxWidth="1360" HorizontalAlignment="Stretch" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <!-- Left: Pill Navigation (aligned with content left edge) -->
+        <Border Classes="nav-track" HorizontalAlignment="Left">
           <StackPanel Orientation="Horizontal" Spacing="2">
             <Button Classes="nav-pill" Classes.active="{Binding IsKeysSection}"
                     ToolTip.Tip="Ctrl+1"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Keys}">
               <StackPanel Orientation="Horizontal" Spacing="7">
-                <Path Classes="icon" Width="14" Height="14" Data="{StaticResource IconKeyboard}" />
+                <Path Classes="icon" Data="{StaticResource IconKeyboard}" />
                 <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Keys]}" />
               </StackPanel>
             </Button>
@@ -45,7 +32,7 @@
                     ToolTip.Tip="Ctrl+2"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Touch}">
               <StackPanel Orientation="Horizontal" Spacing="7">
-                <Path Classes="icon" Width="14" Height="14" Data="{StaticResource IconTouch}" />
+                <Path Classes="icon" Data="{StaticResource IconTouch}" />
                 <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Touch]}" />
               </StackPanel>
             </Button>
@@ -54,7 +41,7 @@
                     ToolTip.Tip="Ctrl+3"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Lighting}">
               <StackPanel Orientation="Horizontal" Spacing="7">
-                <Path Classes="icon" Width="14" Height="14" Data="{StaticResource IconSun}" />
+                <Path Classes="icon" Data="{StaticResource IconSun}" />
                 <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Lighting]}" />
               </StackPanel>
             </Button>
@@ -63,7 +50,7 @@
                     ToolTip.Tip="Ctrl+4"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Power}">
               <StackPanel Orientation="Horizontal" Spacing="7">
-                <Path Classes="icon" Width="14" Height="14" Data="{StaticResource IconBattery}" />
+                <Path Classes="icon" Data="{StaticResource IconBattery}" />
                 <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Power]}" />
               </StackPanel>
             </Button>
@@ -72,7 +59,7 @@
                     ToolTip.Tip="Ctrl+5"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Log}">
               <StackPanel Orientation="Horizontal" Spacing="7">
-                <Path Classes="icon" Width="14" Height="14" Data="{StaticResource IconInfo}" />
+                <Path Classes="icon" Data="{StaticResource IconInfo}" />
                 <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Info]}" />
               </StackPanel>
             </Button>
@@ -80,12 +67,13 @@
         </Border>
 
         <!-- Right: Status & Battery Pill + Theme Toggle + Refresh -->
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <Border Background="{DynamicResource BgSurfaceBrush}"
-                  BorderBrush="{DynamicResource BorderDefaultBrush}"
+                  BorderBrush="{DynamicResource ControlBorderBrush}"
                   BorderThickness="1"
-                  CornerRadius="999"
-                  Padding="12,6"
+                  CornerRadius="{StaticResource RadiusPill}"
+                  Height="34"
+                  Padding="13,0"
                   VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
               <Ellipse Classes="status-dot"
@@ -117,7 +105,7 @@
                   Command="{Binding ToggleThemeCommand}"
                   ToolTip.Tip="{Binding ThemeToggleToolTip}">
             <Grid>
-              <Path Classes="icon" Width="16" Height="16"
+              <Path Classes="icon" Width="15" Height="15"
                     IsVisible="{Binding IsDarkThemeActive}"
                     Data="{StaticResource IconSun}" />
               <Path Classes="icon" Width="15" Height="15"
@@ -130,7 +118,7 @@
                   Click="OnRefreshClick"
                   IsEnabled="{Binding NotBusy}"
                   ToolTip.Tip="F5">
-            <Path Classes="icon" Width="14" Height="14" Data="{StaticResource IconRefresh}" />
+            <Path Classes="icon" Width="15" Height="15" Data="{StaticResource IconRefresh}" />
           </Button>
         </StackPanel>
       </Grid>
@@ -143,12 +131,12 @@
             BorderBrush="{DynamicResource DangerBorderBrush}"
             BorderThickness="0,0,0,1"
             Padding="24,8">
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <Grid MaxWidth="1360" HorizontalAlignment="Stretch" ColumnDefinitions="*,Auto" ColumnSpacing="12">
         <TextBlock FontSize="12.5" Foreground="{DynamicResource DangerTextBrush}" VerticalAlignment="Center"
                    Text="{Binding LowBatteryBannerText}" />
-        <Button Grid.Column="1" Classes="icon-btn" Width="24" Height="24" Padding="5"
+        <Button Grid.Column="1" Classes="icon-btn"
                 Command="{Binding DismissLowBatteryBannerCommand}">
-          <Path Classes="icon" Width="11" Height="11" Data="{StaticResource IconClose}" />
+          <Path Classes="icon" Width="12" Height="12" Data="{StaticResource IconClose}" />
         </Button>
       </Grid>
     </Border>
@@ -161,13 +149,13 @@
             Classes.banner-warning="{Binding IsBannerWarning}"
             Classes.banner-danger="{Binding IsBannerDanger}"
             Padding="24,8">
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <Grid MaxWidth="1360" HorizontalAlignment="Stretch" ColumnDefinitions="*,Auto" ColumnSpacing="12">
         <TextBlock FontSize="12.5" VerticalAlignment="Center" TextWrapping="Wrap"
                    Foreground="{DynamicResource TextPrimaryBrush}"
                    Text="{Binding BannerMessage}" />
-        <Button Grid.Column="1" Classes="icon-btn" Width="24" Height="24" Padding="5"
+        <Button Grid.Column="1" Classes="icon-btn"
                 Command="{Binding DismissBannerCommand}">
-          <Path Classes="icon" Width="11" Height="11" Data="{StaticResource IconClose}" />
+          <Path Classes="icon" Width="12" Height="12" Data="{StaticResource IconClose}" />
         </Button>
       </Grid>
     </Border>
@@ -179,22 +167,22 @@
             BorderBrush="{DynamicResource AccentBorderBrush}"
             BorderThickness="0,0,0,1"
             Padding="24,8">
-      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+      <Grid MaxWidth="1360" HorizontalAlignment="Stretch" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
         <TextBlock FontSize="12.5" Foreground="{DynamicResource TextAccentBrush}" VerticalAlignment="Center"
                    Text="{Binding UpdateBannerText}" />
-        <Button Grid.Column="1" Classes="secondary" Padding="10,4" FontSize="12"
+        <Button Grid.Column="1" Classes="secondary compact"
                 Content="{Binding L[Common_View]}"
                 Command="{Binding ShowUpdateSectionCommand}" />
-        <Button Grid.Column="2" Classes="icon-btn" Width="24" Height="24" Padding="5"
+        <Button Grid.Column="2" Classes="icon-btn"
                 Command="{Binding DismissUpdateBannerCommand}">
-          <Path Classes="icon" Width="11" Height="11" Data="{StaticResource IconClose}" />
+          <Path Classes="icon" Width="12" Height="12" Data="{StaticResource IconClose}" />
         </Button>
       </Grid>
     </Border>
 
-    <!-- Active View Host (lazy instantiation: only active tab lives in visual tree) -->
-    <Border Grid.Row="4" Padding="24,20">
-      <ContentControl x:Name="TabHost" />
+    <!-- Active View Host (lazy instantiation, centered MaxWidth 1360) -->
+    <Border Grid.Row="4" Padding="24,18">
+      <ContentControl x:Name="TabHost" MaxWidth="1360" HorizontalAlignment="Stretch" />
     </Border>
   </Grid>
 

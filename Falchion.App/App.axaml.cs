@@ -5,7 +5,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -35,7 +34,6 @@ public sealed partial class App : Application
     private MainViewModel? _mainViewModel;
     private MainWindow? _mainWindow;
     private WindowIcon? _sharedWindowIcon;
-    private Bitmap? _sharedBrandBitmap;
     private bool _isShuttingDown;
 
     public override void Initialize()
@@ -209,14 +207,11 @@ public sealed partial class App : Application
 
         using var iconStream = new MemoryStream(bytes, writable: false);
         _sharedWindowIcon = new WindowIcon(iconStream);
-
-        using var bitmapStream = new MemoryStream(bytes, writable: false);
-        _sharedBrandBitmap = Bitmap.DecodeToWidth(bitmapStream, 68);
     }
 
     private void ShowOrCreateMainWindow(IClassicDesktopStyleApplicationLifetime desktop)
     {
-        if (_isShuttingDown || _mainViewModel is null || _sharedWindowIcon is null || _sharedBrandBitmap is null)
+        if (_isShuttingDown || _mainViewModel is null || _sharedWindowIcon is null)
             return;
 
         if (_mainWindow is not null)
@@ -225,7 +220,7 @@ public sealed partial class App : Application
             return;
         }
 
-        var window = new MainWindow(_mainViewModel, _sharedWindowIcon, _sharedBrandBitmap);
+        var window = new MainWindow(_mainViewModel, _sharedWindowIcon);
         RestoreWindowBoundsIfVisible(window, _mainViewModel);
         window.Closed += (_, _) => OnMainWindowClosed(desktop, window);
         _mainWindow = window;
@@ -452,8 +447,6 @@ public sealed partial class App : Application
         _batteryMenuItem = null;
         _lastTrayClickTimestamp = null;
 
-        _sharedBrandBitmap?.Dispose();
-        _sharedBrandBitmap = null;
         _sharedWindowIcon = null;
     }
 

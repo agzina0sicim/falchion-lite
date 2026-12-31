@@ -190,6 +190,9 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         SyncColorDerivedProperties();
+        AppLocalizer.Shared.LanguageInternal(L.Language);
+        UpdateStatusText = L["Upd_NotChecked"];
+        ConflictingProcessesText = L["Info_ConflictsNone"];
         ApplyThemeVariant(_themeMode);
         RefreshAutostartStatus();
         RefreshCrashLogSummary();
@@ -1453,6 +1456,9 @@ public sealed partial class MainViewModel : ObservableObject
     private string _autostartHintText = string.Empty;
 
     [ObservableProperty]
+    private string? _autostartHintToolTip;
+
+    [ObservableProperty]
     private bool _isAutostartWarning;
 
     [ObservableProperty]
@@ -1546,10 +1552,12 @@ public sealed partial class MainViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(errorOverride))
         {
             AutostartHintText = errorOverride;
+            AutostartHintToolTip = null;
             IsAutostartWarning = true;
             return;
         }
 
+        AutostartHintToolTip = null;
         switch (status.State)
         {
             case AutostartState.DisabledInTaskManager:
@@ -1557,9 +1565,8 @@ public sealed partial class MainViewModel : ObservableObject
                 IsAutostartWarning = true;
                 break;
             case AutostartState.StalePath:
-                AutostartHintText = status.RegisteredExecutablePath is { } path
-                    ? L.Format("Auto_StalePathWith", path)
-                    : L["Auto_StalePath"];
+                AutostartHintText = L["Auto_StalePath"];
+                AutostartHintToolTip = status.RegisteredExecutablePath;
                 IsAutostartWarning = true;
                 break;
             case AutostartState.MissingTrayArgument:

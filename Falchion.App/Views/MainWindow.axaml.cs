@@ -2,7 +2,6 @@ using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Falchion.App.Models;
 using Falchion.App.Services;
@@ -25,12 +24,11 @@ public sealed partial class MainWindow : Window
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
     }
 
-    public MainWindow(MainViewModel viewModel, WindowIcon sharedIcon, Bitmap sharedBrandBitmap) : this()
+    public MainWindow(MainViewModel viewModel, WindowIcon sharedIcon) : this()
     {
         _vm = viewModel;
         DataContext = viewModel;
         Icon = sharedIcon;
-        BrandIcon.Source = sharedBrandBitmap;
 
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.SetEffectiveDarkTheme(ActualThemeVariant == ThemeVariant.Dark);
@@ -192,7 +190,6 @@ public sealed partial class MainWindow : Window
         }
 
         DataContext = null;
-        BrandIcon.Source = null;
         Icon = null;
     }
 }
