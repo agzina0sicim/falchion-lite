@@ -22,8 +22,12 @@
             <Button Classes="nav-pill" Classes.active="{Binding IsKeysSection}"
                     ToolTip.Tip="Ctrl+1"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Keys}">
-              <StackPanel Orientation="Horizontal" Spacing="7">
-                <Path Classes="icon" Data="{StaticResource IconKeyboard}" />
+              <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                <Viewbox Classes="nav-icon">
+                  <Canvas Width="24" Height="24">
+                    <Path Classes="icon" Data="{StaticResource IconKeyboard}" />
+                  </Canvas>
+                </Viewbox>
                 <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Keys]}" />
               </StackPanel>
             </Button>
@@ -31,8 +35,12 @@
             <Button Classes="nav-pill" Classes.active="{Binding IsTouchSection}"
                     ToolTip.Tip="Ctrl+2"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Touch}">
-              <StackPanel Orientation="Horizontal" Spacing="7">
-                <Path Classes="icon" Data="{StaticResource IconTouch}" />
+              <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                <Viewbox Classes="nav-icon">
+                  <Canvas Width="24" Height="24">
+                    <Path Classes="icon" Data="{StaticResource IconTouch}" />
+                  </Canvas>
+                </Viewbox>
                 <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Touch]}" />
               </StackPanel>
             </Button>
@@ -40,8 +48,12 @@
             <Button Classes="nav-pill" Classes.active="{Binding IsLightingSection}"
                     ToolTip.Tip="Ctrl+3"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Lighting}">
-              <StackPanel Orientation="Horizontal" Spacing="7">
-                <Path Classes="icon" Data="{StaticResource IconSun}" />
+              <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                <Viewbox Classes="nav-icon">
+                  <Canvas Width="24" Height="24">
+                    <Path Classes="icon" Data="{StaticResource IconSun}" />
+                  </Canvas>
+                </Viewbox>
                 <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Lighting]}" />
               </StackPanel>
             </Button>
@@ -49,8 +61,12 @@
             <Button Classes="nav-pill" Classes.active="{Binding IsPowerSection}"
                     ToolTip.Tip="Ctrl+4"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Power}">
-              <StackPanel Orientation="Horizontal" Spacing="7">
-                <Path Classes="icon" Data="{StaticResource IconBattery}" />
+              <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                <Viewbox Classes="nav-icon">
+                  <Canvas Width="24" Height="24">
+                    <Path Classes="icon" Data="{StaticResource IconBattery}" />
+                  </Canvas>
+                </Viewbox>
                 <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Power]}" />
               </StackPanel>
             </Button>
@@ -58,8 +74,12 @@
             <Button Classes="nav-pill" Classes.active="{Binding IsLogSection}"
                     ToolTip.Tip="Ctrl+5"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:AppSection.Log}">
-              <StackPanel Orientation="Horizontal" Spacing="7">
-                <Path Classes="icon" Data="{StaticResource IconInfo}" />
+              <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                <Viewbox Classes="nav-icon">
+                  <Canvas Width="24" Height="24">
+                    <Path Classes="icon" Data="{StaticResource IconInfo}" />
+                  </Canvas>
+                </Viewbox>
                 <TextBlock VerticalAlignment="Center" Text="{Binding L[Nav_Info]}" />
               </StackPanel>
             </Button>
@@ -105,12 +125,16 @@
                   Command="{Binding ToggleThemeCommand}"
                   ToolTip.Tip="{Binding ThemeToggleToolTip}">
             <Grid>
-              <Path Classes="icon" Width="15" Height="15"
-                    IsVisible="{Binding IsDarkThemeActive}"
-                    Data="{StaticResource IconSun}" />
-              <Path Classes="icon" Width="15" Height="15"
-                    IsVisible="{Binding !IsDarkThemeActive}"
-                    Data="{StaticResource IconMoon}" />
+              <Viewbox Classes="nav-icon" IsVisible="{Binding IsDarkThemeActive}">
+                <Canvas Width="24" Height="24">
+                  <Path Classes="icon" Data="{StaticResource IconSun}" />
+                </Canvas>
+              </Viewbox>
+              <Viewbox Classes="nav-icon" IsVisible="{Binding !IsDarkThemeActive}">
+                <Canvas Width="24" Height="24">
+                  <Path Classes="icon" Data="{StaticResource IconMoon}" />
+                </Canvas>
+              </Viewbox>
             </Grid>
           </Button>
 
@@ -118,7 +142,11 @@
                   Click="OnRefreshClick"
                   IsEnabled="{Binding NotBusy}"
                   ToolTip.Tip="F5">
-            <Path Classes="icon" Width="15" Height="15" Data="{StaticResource IconRefresh}" />
+            <Viewbox Classes="nav-icon">
+              <Canvas Width="24" Height="24">
+                <Path Classes="icon" Data="{StaticResource IconRefresh}" />
+              </Canvas>
+            </Viewbox>
           </Button>
         </StackPanel>
       </Grid>

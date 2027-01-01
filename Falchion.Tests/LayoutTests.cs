@@ -79,4 +79,54 @@ public class LayoutTests
         var key = Assert.Single(DeIsoLayout.Keys, k => k.Label == label);
         Assert.Equal(expectedCode, key.FirmwareKeyCode);
     }
+
+    [Fact]
+    public void BottomRowRightOrderMatchesPhysicalDeIsoPhoto()
+    {
+        var row4 = DeIsoLayout.Keys
+            .Where(k => k.Row == 4)
+            .OrderBy(k => k.Column)
+            .Select(k => k.Label)
+            .ToArray();
+
+        Assert.Equal(
+            ["Ctrl L", "Win", "Alt", "Space", "AltGr", "Ctrl R", "Fn", "←", "↓", "→"],
+            row4);
+
+        var viewKeys = Falchion.App.ViewModels.KeyCapViewModel.BuildDeIsoLayout();
+        var row4X = viewKeys
+            .Where(k => k.Key.Row == 4)
+            .OrderBy(k => k.X)
+            .Select(k => k.Label)
+            .ToArray();
+
+        Assert.Equal(row4, row4X);
+    }
+
+    [Fact]
+    public void KeyCapShortLabelsLocalizeBetweenEnglishAndGerman()
+    {
+        var loc = new Falchion.App.Services.AppLocalizer { Language = "en" };
+        var enKeys = Falchion.App.ViewModels.KeyCapViewModel.BuildDeIsoLayout(loc)
+            .ToDictionary(k => k.Label, k => k.ShortLabel);
+        Assert.Equal("Ctrl", enKeys["Ctrl L"]);
+        Assert.Equal("Ctrl", enKeys["Ctrl R"]);
+        Assert.Equal("Alt Gr", enKeys["AltGr"]);
+        Assert.Equal("Ins", enKeys["Ins"]);
+        Assert.Equal("Del", enKeys["Del"]);
+        Assert.Equal("PgUp", enKeys["PgUp"]);
+        Assert.Equal("PgDn", enKeys["PgDn"]);
+
+        loc.Language = "de";
+        var deKeys = Falchion.App.ViewModels.KeyCapViewModel.BuildDeIsoLayout(loc)
+            .ToDictionary(k => k.Label, k => k.ShortLabel);
+        Assert.Equal("Strg", deKeys["Ctrl L"]);
+        Assert.Equal("Strg", deKeys["Ctrl R"]);
+        Assert.Equal("Alt Gr", deKeys["AltGr"]);
+        Assert.Equal("Einfg", deKeys["Ins"]);
+        Assert.Equal("Entf", deKeys["Del"]);
+        Assert.Equal("Bild↑", deKeys["PgUp"]);
+        Assert.Equal("Bild↓", deKeys["PgDn"]);
+        Assert.Equal("Leertaste", deKeys["Space"]);
+    }
 }

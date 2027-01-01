@@ -56,10 +56,12 @@
                       <Border Width="28" Height="28" CornerRadius="{StaticResource RadiusMd}"
                               Classes="zone-icon-box"
                               Background="{DynamicResource BgElevatedBrush}">
-                        <Path Classes="icon" Width="14" Height="14"
-                              HorizontalAlignment="Center"
-                              VerticalAlignment="Center"
-                              Data="{Binding IconKey, Converter={x:Static conv:ResourceGeometryConverter.Instance}}" />
+                        <Viewbox Classes="nav-icon" Width="15" Height="15">
+                          <Canvas Width="24" Height="24">
+                            <Path Classes="icon"
+                                  Data="{Binding IconKey, Converter={x:Static conv:ResourceGeometryConverter.Instance}}" />
+                          </Canvas>
+                        </Viewbox>
                       </Border>
 
                       <TextBlock Grid.Column="1" FontSize="13" FontWeight="Medium"

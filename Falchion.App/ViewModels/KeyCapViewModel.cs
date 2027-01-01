@@ -32,11 +32,14 @@ public sealed partial class KeyCapViewModel : ObservableObject
         "Caps Lock" => "Caps",
         "Shift L" => "Shift",
         "Shift R" => "Shift",
-        "Space" => "Space",
-        "Ctrl L" => "Ctrl",
-        "Ctrl R" => "Ctrl",
-        "PgUp" => "PgUp",
-        "PgDn" => "PgDn",
+        "Space" => _localizer.IsGerman ? "Leertaste" : "Space",
+        "Ctrl L" => _localizer.IsGerman ? "Strg" : "Ctrl",
+        "Ctrl R" => _localizer.IsGerman ? "Strg" : "Ctrl",
+        "AltGr" => "Alt Gr",
+        "Ins" => _localizer.IsGerman ? "Einfg" : "Ins",
+        "Del" => _localizer.IsGerman ? "Entf" : "Del",
+        "PgUp" => _localizer.IsGerman ? "Bild↑" : "PgUp",
+        "PgDn" => _localizer.IsGerman ? "Bild↓" : "PgDn",
         _ => Key.Label
     };
 
@@ -86,6 +89,7 @@ public sealed partial class KeyCapViewModel : ObservableObject
 
     public void NotifyLanguageChanged()
     {
+        OnPropertyChanged(nameof(ShortLabel));
         OnPropertyChanged(nameof(TargetLabel));
         OnPropertyChanged(nameof(ToolTipText));
     }
@@ -139,8 +143,8 @@ public sealed partial class KeyCapViewModel : ObservableObject
             (4, "Alt") => (2.5, 1.25, false),
             (4, "Space") => (3.75, 6.25, false),
             (4, "AltGr") => (10.0, 1.0, false),
-            (4, "Fn") => (11.0, 1.0, false),
-            (4, "Ctrl R") => (12.0, 1.0, false),
+            (4, "Ctrl R") => (11.0, 1.0, false),
+            (4, "Fn") => (12.0, 1.0, false),
             (4, "←") => (13.0, 1.0, false),
             (4, "↓") => (14.0, 1.0, false),
             (4, "→") => (15.0, 1.0, false),

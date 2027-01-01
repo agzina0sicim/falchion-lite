@@ -151,6 +151,7 @@ public sealed partial class KeysView : UserControl
             return;
 
         if (e.PropertyName is nameof(KeyCapViewModel.IsSelected)
+            or nameof(KeyCapViewModel.ShortLabel)
             or nameof(KeyCapViewModel.CurrentTargetCode)
             or nameof(KeyCapViewModel.ToolTipText))
         {
@@ -164,7 +165,7 @@ public sealed partial class KeysView : UserControl
         var label = new TextBlock
         {
             Text = key.ShortLabel,
-            FontSize = key.ShortLabel.Length > 4 ? 10.0 : 11.5,
+            FontSize = key.ShortLabel.Length > 4 && key.Label != "Space" ? 10.0 : 11.5,
             FontWeight = FontWeight.Medium,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
@@ -224,6 +225,8 @@ public sealed partial class KeysView : UserControl
             border.Background = bg;
             border.BorderBrush = stroke;
             border.BorderThickness = new Thickness(thickness);
+            label.Text = key.ShortLabel;
+            label.FontSize = key.ShortLabel.Length > 4 && key.Label != "Space" ? 10.0 : 11.5;
             label.Foreground = fg;
             label.Margin = key.IsProtected
                 ? new Thickness(0, 0, 0, 9)
