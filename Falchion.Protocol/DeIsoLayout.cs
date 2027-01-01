@@ -81,11 +81,10 @@ public static class DeIsoLayout
         new("Win",       4,  1,  7, 0x0C, 0xE3, "Win Lock", FirmwareKeyCode: 0x3B),
         new("Alt",       4,  2, 12, 0x14, 0xE2, "Macro Record", FirmwareKeyCode: 0x3C),
         new("Space",     4,  6, 29, 0x34, 0x2C, FirmwareKeyCode: 0x3D),
-        // User's physical DE-ISO photo shows Alt Gr | Strg | Fn | ← | ↓ | →.
-        // LedIndex/AuraCode keep OpenRGB's hardware addresses (0x54 / 0x5C) and 12c_keys_reset_all.pcapng lists 0x3E, 0x9F, 0x40.
+        // Verified hardware order (OpenRGB, 12c_keys_reset_all.pcapng: 0x3E/0x9F/0x40, and live remap test of 0x40).
         new("AltGr",     4, 10, 46, 0x4C, 0xE6, FirmwareKeyCode: 0x3E),
-        new("Ctrl R",    4, 11, 56, 0x5C, 0xE4, FirmwareKeyCode: 0x40),
-        new("Fn",        4, 12, 51, 0x54, null),
+        new("Fn",        4, 11, 51, 0x54, null),
+        new("Ctrl R",    4, 12, 56, 0x5C, 0xE4, FirmwareKeyCode: 0x40),
         new("←",         4, 13, 60, 0x64, 0x50, "Previous Lighting Effect", FirmwareKeyCode: 0x4F),
         new("↓",         4, 14, 63, 0x6C, 0x51, "Brightness Down", FirmwareKeyCode: 0x54),
         new("→",         4, 15, 68, 0x74, 0x4F, "Next Lighting Effect", FirmwareKeyCode: 0x59)

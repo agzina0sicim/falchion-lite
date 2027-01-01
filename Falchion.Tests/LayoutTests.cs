@@ -81,7 +81,7 @@ public class LayoutTests
     }
 
     [Fact]
-    public void BottomRowRightOrderMatchesPhysicalDeIsoPhoto()
+    public void BottomRowRightOrderMatchesVerifiedHardwareOrder()
     {
         var row4 = DeIsoLayout.Keys
             .Where(k => k.Row == 4)
@@ -90,7 +90,7 @@ public class LayoutTests
             .ToArray();
 
         Assert.Equal(
-            ["Ctrl L", "Win", "Alt", "Space", "AltGr", "Ctrl R", "Fn", "←", "↓", "→"],
+            ["Ctrl L", "Win", "Alt", "Space", "AltGr", "Fn", "Ctrl R", "←", "↓", "→"],
             row4);
 
         var viewKeys = Falchion.App.ViewModels.KeyCapViewModel.BuildDeIsoLayout();
